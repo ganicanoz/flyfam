@@ -30,6 +30,15 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-01 — Acıbadem yalnız ayın ikinci cumartesisi
+
+- **Düzeltme:** Hastane vardiyası her cumartesi değil. 5 Aralık 2026’dan itibaren ayın 2. cumartesisi 09:00–14:00. Daha önce her cumartesi diye kaydedilmiş aynı vardiya buna çevrilir. Salı vardiyası durur.
+- **Tatil:** Kayıtlı tatil listesi silinmez. Londra tatili yerinde kalır.
+- **Dosya:** `support/aile/index.html`, önbellek `aile-shell-v38`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`.
+- **Doğrulama:** `node scripts/test-aile-eso.mjs` ve `node scripts/test-aile-todos.mjs` OK. Canlı `/aile/sw.js` `aile-shell-v38`; sayfada `monthlyNth` 2. cumartesi, her cumartesi kaydı yok.
+- **Canlı:** OK. PR #169 merge `1d0c2cdc`, deploy `46604815502`.
+- **Koruma:** Resmi gün sorusu, FLYCO müsaitliği, logbook notu ve Hong Kong tatil kaydı aynı. Aile cron çağrılmaz.
+
 ### 2026-12-01 — Acıbadem cumartesi, resmi gün sorusu, logbook notu
 
 - **Acıbadem:** 5 Aralık 2026’dan itibaren her cumartesi 09:00–14:00. Daha eski cumartesiler değişmez. Resmi tatilde varsayılan kapalıdır; cevap “çalışıyor” olursa vardiya durur.
