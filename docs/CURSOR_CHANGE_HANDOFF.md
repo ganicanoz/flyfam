@@ -30,6 +30,17 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-01 — Acıbadem cumartesi, resmi gün sorusu, logbook notu
+
+- **Acıbadem:** 5 Aralık 2026’dan itibaren her cumartesi 09:00–14:00. Daha eski cumartesiler değişmez. Resmi tatilde varsayılan kapalıdır; cevap “çalışıyor” olursa vardiya durur.
+- **Resmi gün:** Milli Eğitim kapalı günleri ve diğer resmi günler ay takviminde sorulur: okul var mı, eş çalışıyor mu. Cevap `dayAsks` içinde kalır ve varsayılanı değiştirir. Kar tatili gibi elle kapatılan günler sorulmaz.
+- **FLYCO:** Alıp bırakma için müsait. YERDR yer dersi olarak kalır.
+- **Logbook:** Not sütunu yalnız kayıtlı notu gösterir. Gün doğumu / gün batımı metni yazılmaz. Gece hesabı aynı. Sürüm v1.5.9.
+- **Dosya:** `support/aile/` önbellek `aile-shell-v37`; `support/aile/work-cal.mjs` ve `supabase/functions/_shared/workCalendar.mjs`; `support/logbook/`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`, `scripts/test-gani-logbook-sync.mjs`.
+- **Doğrulama:** Üç test OK. Canlı `/aile/sw.js` `aile-shell-v37`, sayfada cumartesi kaydı ve resmi gün sorusu. Canlı `/logbook/` v1.5.9, not hücresinde gün doğumu yok.
+- **Canlı:** OK. PR #167 merge `4c171366`, deploy `46603465489`.
+- **Koruma:** Geçmiş gün kilidi, observer/PIC kısa adı, okul yolu ve ev bakımı aynı. Aile cron çağrılmaz. Mağaza gönderimi yok.
+
 ### 2026-12-01 — Logbook: observer uçuşu ve PIC adı
 
 - **Observer:** Raporda observer / safety pilot olan uçuş düşmez. PIC süresi yazılmaz; blok co-pilot sütununda, not Safety pilot. First officer akışı aynı.
