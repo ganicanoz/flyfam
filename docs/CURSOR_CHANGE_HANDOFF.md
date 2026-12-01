@@ -30,6 +30,16 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-01 — Altunizade ikinci cumartesi 09:00–14:00
+
+- **Saat:** Acıbadem Altunizade ayın 2. cumartesisi 09:00–14:00. Kayıtlı 10:00–16:00 cumartesi hastane vardiyası buna çevrilir. Salı saati ve diğer kliniklerin cumartesisi durur.
+- **Tatil:** Kayıtlı tatiller silinmez.
+- **Düzenleme:** Tatil, etkinlik ve ek okul tatili satırında düzenle var. Telefon yerleşimi tek sütun.
+- **Dosya:** `support/aile/index.html`, önbellek `aile-shell-v39`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`.
+- **Doğrulama:** İki test OK. Canlı `/aile/sw.js` `aile-shell-v39`; sayfada `acibadem_altunizade_sat2_0900_1400` ve 09:00–14:00 ikinci cumartesi.
+- **Canlı:** OK. PR #171 merge `8a8c5562`, deploy `46607561066`.
+- **Koruma:** Londra tatili, salı hastane saati, diş cumartesisi ve resmi gün sorusu aynı. Aile cron çağrılmaz.
+
 ### 2026-12-01 — Acıbadem yalnız ayın ikinci cumartesisi
 
 - **Düzeltme:** Hastane vardiyası her cumartesi değil. 5 Aralık 2026’dan itibaren ayın 2. cumartesisi 09:00–14:00. Daha önce her cumartesi diye kaydedilmiş aynı vardiya buna çevrilir. Salı vardiyası durur.
