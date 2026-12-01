@@ -30,6 +30,11 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-01 — Legal HTML meta for WebView consent
+
+- **Ne:** `support/privacy-policy.html` + `terms-of-use.html` head meta `flyfam-legal-version` / `flyfam-legal-effective` (2026-10-v6 / 2026-10-31). App WebView + reconsent uses these.
+- **Koruma:** Submit yok.
+
 ### 2026-12-01 — Hastane günü diğer çalışma günleri gibi
 
 - **Takvim:** Acıbadem gününün çerçevesi diğer çalışma günleriyle aynı yeşil çizgi. Bordo dolgu kalktı. Geçmiş gün soluk gri, çakışma kırmızı durur.
