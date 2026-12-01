@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
+  LEGAL_TEXT_EFFECTIVE,
   LEGAL_TEXT_VERSION,
   privacyNoticeText,
   termsDisclaimerText,
@@ -82,10 +83,9 @@ function parseLegalBody(raw: string): { warning: string | null; blocks: ParsedBl
   return { warning, blocks };
 }
 
-function versionPillLabel(lang: string): string {
-  const isTr = String(lang).toLowerCase().startsWith('tr');
-  const ver = LEGAL_TEXT_VERSION.includes('v5') ? 'v5' : LEGAL_TEXT_VERSION;
-  return isTr ? `${ver} · 19 May 2026` : `${ver} · 19 May 2026`;
+function versionPillLabel(_lang: string): string {
+  // Keep pill in sync with LEGAL_TEXT_VERSION / EFFECTIVE from the generator (not a hard-coded date).
+  return `${LEGAL_TEXT_VERSION} · ${LEGAL_TEXT_EFFECTIVE}`;
 }
 
 /**
