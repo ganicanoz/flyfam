@@ -28,6 +28,7 @@ if (q("importChoice({crewStatus:'safetyPilot'}, 'yes').flown", context) !== 'no'
 if (q("importChoice({crewStatus:'safetyPilot'}, 'yes').function", context) !== 'safety') throw new Error('safety görevi');
 if (q("importChoice({crewStatus:'firstOfficer'}, 'yes').function", context) !== 'pic') throw new Error('FO PF bozuldu');
 if (!app.includes('applySafetyPilot(r)') || !app.includes('class="picname"')) throw new Error('observer veya PIC kısa adı yok');
+if (app.includes('sunRemark') || !app.includes("esc(r.remarks||'')")) throw new Error('notlara gün doğumu yazılıyor');
 if (q("syncAfterQuery('2026-10-29')", context) !== 'after:2026/10/28') throw new Error('son günün postası dışarıda kaldı');
 if (q("syncAfterQuery('')", context) !== 'after:2026/10/11') throw new Error('boş defter 12 Ekim sınırını kaçırdı');
 context.state.records = [{ date: '2026-10-12' }, { date: '2026-11-02' }, { date: '2026-09-01' }];
@@ -38,7 +39,7 @@ if (q('latestFlightDate()', context) !== '2026-11-02') throw new Error('simülat
 const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
 const gmail = fs.readFileSync(path.join(dir, 'gmail.js'), 'utf8');
 if (!gmail.includes('importChoice(r,next.defaultFlown)')) throw new Error('senkron observer uçuşunu almıyor');
-if (!sw.includes("const CACHE='gani-logbook-v1.5.8'")) throw new Error('önbellek sürümü artmadı');
+if (!sw.includes("const CACHE='gani-logbook-v1.5.9'")) throw new Error('önbellek sürümü artmadı');
 if (!sw.includes('return cached')) throw new Error('uçakta son ekran açılmıyor');
 if (sw.includes('.navigate(')) throw new Error('yükleme bitmiyor');
 if (q("resumeChoice({remoteCount:0,localCount:3,same:false,joined:false,dirty:false})", context) !== 'save') throw new Error('boş bulut yazılmadı');
@@ -46,7 +47,7 @@ if (q("resumeChoice({remoteCount:20,localCount:2,same:false,joined:false,dirty:f
 if (q("resumeChoice({remoteCount:20,localCount:22,same:false,joined:true,dirty:true,syncIso:'2026-10-31T18:00:00Z',remoteSavedIso:'2026-10-31T12:00:00Z'})", context) !== 'save') throw new Error('bu cihazdaki yeni iş yazılmadı');
 if (q("resumeChoice({remoteCount:20,localCount:20,same:true,joined:true,dirty:false})", context) !== 'same') throw new Error('aynı kayıt yeniden yazıldı');
 const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-if (!page.includes('src="logo.png"') || !page.includes('apple-touch-icon.png') || !page.includes('id="version">v1.5.8') || !page.includes('>Kaydet<') || !page.includes('id="addSim"')) throw new Error('logo, sürüm, Kaydet veya simülatör');
+if (!page.includes('src="logo.png"') || !page.includes('apple-touch-icon.png') || !page.includes('id="version">v1.5.9') || !page.includes('>Kaydet<') || !page.includes('id="addSim"')) throw new Error('logo, sürüm, Kaydet veya simülatör');
 if (!app.includes('const r=current[i],num=i+1;') || app.includes('bookPage*PAGE_ROWS+i+1')) throw new Error('sayfa uçuş sırası 1–16 başlamıyor');
 if (!page.includes('id="closePage"') || !page.includes('id="closeBook"')) throw new Error('sayfa/defter kapat düğmesi yok');
 if (!page.includes('id="prevBook"') || !page.includes('id="nextBook"')) throw new Error('defter gezinme yok');

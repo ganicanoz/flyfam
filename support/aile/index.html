@@ -549,6 +549,12 @@
       .pick .ic { width: 16px; height: 16px; }
       .daypick, .chip { min-height: 32px; }
     }
+    .official-ask { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+    .oa-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+    .oa-row.pending { border-color: #b45309; background: #fffbeb; }
+    .oa-q { display: flex; gap: 4px; align-items: center; }
+    .oa-q button { min-height: 28px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+    .oa-q button.on { background: #1c3f3a; color: #fff; border-color: #1c3f3a; }
   </style>
 </head>
 <body>
@@ -653,6 +659,7 @@
           <span class="fit mid" title="3 puan: ulaşım veya bakım planı gerekebilir"><span aria-hidden="true">→</span> Planla</span>
           <span class="fit low" title="1–2 puan: rezerv, görev yakınlığı veya ek bağımlılık"><span aria-hidden="true">!</span> Dikkat</span>
         </div>
+        <div id="officialAsk" class="official-ask"></div>
         <div id="gridWrap">
           <div class="weekdays"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div>
           <div class="grid" id="grid" style="margin-top:4px;"></div>
@@ -803,8 +810,9 @@
     };
     const OFF_CODES = new Set(['MSF', 'FSF', 'FOF', 'FREE', 'OFF', 'OFFB', 'DOFF', 'RQST', 'RSF', 'ROF', 'RUF', 'SOF', 'SOS', 'LSF', 'OFG',
       'IBB', 'IBE', 'IBX', 'IOZ', 'IBC', 'IBY', 'IBI', 'III', 'VAC', 'AVAC', 'VAV', 'UPV']);
-    /** Yer dersi / sınıf — boş gün değil (Pegasus FLYCO, YERDR…). */
-    const isGroundTraining = (u) => u === 'FLYCO' || u.startsWith('FLYCO') || u.includes('YERDR');
+    /** FLYCO alıp bırakma için müsait. YERDR yer dersidir. */
+    const isFlyco = (u) => u === 'FLYCO' || u.startsWith('FLYCO');
+    const isGroundTraining = (u) => u.includes('YERDR');
     const COLORS = { duty: '#1a5cf5', away: '#818cf8', standby: '#f59e0b', home: '#06b6d4', school: '#22a55b', fixed: '#7c3aed' };
     const PALETTE = ['#0284c7', '#0d9488', '#db2777', '#65a30d'];
     const DAY_NAMES = ['', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
@@ -1027,6 +1035,7 @@
             continue;
           }
           let s = toAbs(r.fd, r.ds), e = toAbs(r.ed, r.et);
+          if (isFlyco(code)) { addLabel(r.fd, 'FLYCO · alıp bırakma müsait', 'muted'); continue; }
           if (isGroundTraining(code) && !homeCodes.has(code)) {
             if (s == null || e == null || e <= s) { s = dayIndex(r.fd) * 1440 + 480; e = s + 480; }
             intervals.push({ s, e, kind: 'duty', label: code });
@@ -1061,6 +1070,7 @@
         const s = absOf(e.scheduled_departure, tz), en = absOf(e.scheduled_arrival, tz);
         const dayYmd = s != null ? at2ymd(s) : e.flight_date;
         if (OFF_CODES.has(code)) { addLabel(e.flight_date, 'Boş gün', 'muted'); continue; }
+        if (isFlyco(code)) { addLabel(e.flight_date, 'FLYCO · alıp bırakma müsait', 'muted'); continue; }
         if (isGroundTraining(code) && !homeCodes.has(code)) {
           let ss = s, ee = en;
           if (ss == null || ee == null || ee <= ss) { ss = dayIndex(e.flight_date) * 1440 + 480; ee = ss + 480; }
@@ -1118,6 +1128,7 @@
       return r;
     }
     function fixedApplies(f, ymd, wd) {
+      if (typeof f.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.from) && ymd < f.from) return false;
       if (Array.isArray(f.skipDates) && f.skipDates.includes(ymd)) return false;
       if (Array.isArray(f.dates) && f.dates.includes(ymd)) return true;
       if (Array.isArray(f.weekdays) && f.weekdays.includes(wd)) return true;
@@ -1141,11 +1152,15 @@
       const offTerm = (!!termStart && ymd < termStart) || (!!termEnd && ymd > termEnd);
       const weekdaySchool = (sc.weekdays || []).includes(wd);
       const schoolExtra = !vac && extra;
-      const schoolClosed = !vac && (listed || extra || (offTerm && weekdaySchool));
-      const schoolDay = !schoolClosed && weekdaySchool && !(holFull && sc.skipPublicHolidays !== false);
+      const ans = (cfg.dayAsks && cfg.dayAsks[ymd]) || {};
+      let schoolClosed = !vac && (listed || extra || (offTerm && weekdaySchool));
+      let schoolDay = !schoolClosed && weekdaySchool && !(holFull && sc.skipPublicHolidays !== false);
+      if (!vac && weekdaySchool && ans.school === 'open') { schoolClosed = false; schoolDay = true; }
+      if (!vac && weekdaySchool && ans.school === 'closed') { schoolClosed = true; schoolDay = false; }
+      const official = !vac && !!(hol || (listed && !extra));
       const sStart = hm(sc.start);
       const sEnd = holHalf ? Math.min(hm(sc.end), hm(sc.halfDayEnd || '12:30')) : hm(sc.end);
-      return { ymd, wd, hol, vac, holFull, holHalf, schoolDay, schoolClosed, schoolExtra, sStart, sEnd, schoolPlace: sc.place || 'school', base: dayIndex(ymd) * 1440 };
+      return { ymd, wd, hol, vac, holFull, holHalf, schoolDay, schoolClosed, schoolExtra, official, sStart, sEnd, schoolPlace: sc.place || 'school', base: dayIndex(ymd) * 1440 };
     }
     /** Eş `place`'te [start,end] çalışırsa crew'un karşılaması gereken aralıklar (götürme/alma yalnız crew veya eş). */
     function workNeeds(ctx, day, place, start, end, opts) {
@@ -1337,6 +1352,13 @@
       return { stars: s, why };
     }
 
+    function partnerSkipped(cfg, day, item) {
+      if (!item || item.skipPublicHolidays === false) return false;
+      const ans = cfg && cfg.dayAsks && cfg.dayAsks[day.ymd];
+      if (ans && ans.partner === 'work') return false;
+      if (ans && ans.partner === 'off') return true;
+      return !!day.holFull;
+    }
     function options(ctx, day, fixedCount) {
       const cfg = ctx.cfg;
       const opts = [], rejected = [];
@@ -1349,7 +1371,7 @@
         const meta = workMeta(cfg, c, ci, false);
         const place = c.place || id;
         if (!(c.weekdays || [1, 2, 3, 4, 5]).includes(day.wd)) return;
-        if (day.holFull && c.skipPublicHolidays !== false) return;
+        if (partnerSkipped(cfg, day, c)) return;
         const buf = Number.isFinite(Number(c.bufferMin)) ? Number(c.bufferMin) : 10;
         const minMin = (Number(c.minHours) || (c.mode === 'evening' ? 2 : 3)) * 60;
         const push = (v, s, e, r) => {
@@ -1438,7 +1460,7 @@
       }
       const fixed = [];
       if (!day.vac) (cfg.partnerFixed || []).forEach((f, fi) => {
-        if (day.holFull && f.skipPublicHolidays !== false) return;
+        if (partnerSkipped(cfg, day, f)) return;
         if (!fixedApplies(f, ymd, day.wd)) return;
         const meta = workMeta(cfg, f, fi, true);
         const s = hm(f.start), e = hm(f.end);
@@ -1655,10 +1677,47 @@
       return '<div class="sug">' + badges.join('') + '</div>';
     }
 
+    function officialLabel(cfg, ymd) {
+      const hol = HOLIDAYS[ymd];
+      const sc = cfg.school || {};
+      const extra = Array.isArray(sc.extraClosed) && sc.extraClosed.includes(ymd);
+      const listed = Array.isArray(sc.closedDates) && sc.closedDates.includes(ymd);
+      if (hol) return hol[0];
+      if (listed && !extra) return 'Resmi okul tatili';
+      return '';
+    }
+    function officialRow(cfg, ev) {
+      const label = officialLabel(cfg, ev.ymd);
+      if (!label || ev.vac) return '';
+      const who = ((cfg.people || {}).partner) || 'Eş';
+      const a = (cfg.dayAsks && cfg.dayAsks[ev.ymd]) || {};
+      const pending = (ev.wd <= 5 && !a.school) || !a.partner;
+      const bits = (field, question, current, choices) => '<span class="oa-q"><span>' + esc(question) + '</span>' + choices.map(([v, t]) => '<button type="button" data-ask="' + esc(ev.ymd + '|' + field + '|' + v) + '"' + (current === v ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</span>';
+      const school = ev.wd <= 5 ? bits('school', 'Okul var mı?', a.school, [['open', 'Var'], ['closed', 'Yok']]) : '';
+      const work = bits('partner', who + ' çalışıyor mu?', a.partner, [['work', 'Evet'], ['off', 'Hayır']]);
+      return '<div class="oa-row' + (pending ? ' pending' : '') + '"><b>' + Number(ev.ymd.slice(8, 10)) + ' ' + esc(label) + '</b>' + school + work + '</div>';
+    }
+    function renderOfficial(cfg, days) {
+      const el = $('officialAsk');
+      if (!el) return;
+      const rows = (days || []).filter((d) => d.inMonth).map((d) => officialRow(cfg, d)).filter(Boolean);
+      el.innerHTML = rows.length ? '<p class="small muted">Resmi günler. Cevap kaydolur.</p>' + rows.join('') : '';
+    }
+    function saveDayAsk(ymd, field, value) {
+      if (!st.full || !st.config || ymd < todayYmd(st.config)) return;
+      if (!((field === 'school' && (value === 'open' || value === 'closed')) || (field === 'partner' && (value === 'work' || value === 'off')))) return;
+      const cur = st.full.dayAsks && typeof st.full.dayAsks === 'object' && !Array.isArray(st.full.dayAsks) ? { ...st.full.dayAsks } : {};
+      cur[ymd] = { ...(cur[ymd] || {}), [field]: value };
+      st.full.dayAsks = cur;
+      rebuildConfig();
+      render();
+      persist(null);
+    }
     function render() {
       const res = compute();
       $('mLabel').textContent = st.month ? monthName(st.month) : '—';
-      if (!res) return;
+      if (!res) { const el = $('officialAsk'); if (el) el.innerHTML = ''; return; }
+      renderOfficial(res.cfg, res.days);
       const { cfg, days } = res;
       const today = new Date().toLocaleDateString('en-CA', { timeZone: cfg.timezone || 'Europe/Istanbul' });
       $('grid').innerHTML = days.map((ev) => {
@@ -1886,7 +1945,7 @@
       const why = ev.notes.filter((n) => n.k === 'bad').map((n) => '<p class="flag">' + esc(n.t) + '</p>').join('');
       const careLine = ev.homeHelp ? '<p class="care-line">' + careMark(ev.homeHelp, true) + ' evde bakar</p>' : '';
       $('sheet').innerHTML = '<div class="sheet' + (past ? ' done' : '') + '"><h3><span>' + esc(dateLong(ev.ymd)) + '</span><button type="button" class="ghost" data-close="1" aria-label="Kapat">✕</button></h3>' +
-        timeline(ev, cfg, true) + appointmentHtml(ev, cfg) + careLine + why + body + '</div>';
+        officialRow(cfg, ev) + timeline(ev, cfg, true) + appointmentHtml(ev, cfg) + careLine + why + body + '</div>';
       $('sheet').hidden = false;
     }
     function closeDay() { st.openDay = null; $('sheet').hidden = true; $('sheet').innerHTML = ''; }
@@ -2480,6 +2539,18 @@
         done.push(CONFIG_MIG_VISA_UK);
         changed = true;
       }
+      if (!done.includes('acibadem_sat_0900_1400')) {
+        const from = '2026-12-05';
+        let place = 'altunizade';
+        const places = full.places && typeof full.places === 'object' && !Array.isArray(full.places) ? full.places : {};
+        for (const [k, p] of Object.entries(places)) {
+          if (p && isHospitalText(String(p.label || '') + ' ' + String(p.short || '') + ' ' + k)) { place = k; break; }
+        }
+        const has = pf.some((item) => item && item.from === from && item.start === '09:00' && item.end === '14:00' && Array.isArray(item.weekdays) && item.weekdays.map(Number).includes(6) && isHospitalText(String(item.place || '') + ' ' + String(item.label || '')));
+        if (!has) pf.push({ place, label: HOSPITAL_LABEL, short: HOSPITAL_SHORT, start: '09:00', end: '14:00', weekdays: [6], from, skipPublicHolidays: true });
+        done.push('acibadem_sat_0900_1400');
+        changed = true;
+      }
       if (!changed) return false;
       full.partnerFixed = pf;
       full.configMigrations = done;
@@ -2885,7 +2956,7 @@
         out.push({ place: p.place || (c && c.place) || p.cand, name: p.short || (c && (c.short || c.label)) || p.cand, start: p.start, end: p.end });
       }
       for (const f of cfg.partnerFixed || []) {
-        if (day.holFull && f.skipPublicHolidays !== false) continue;
+        if (partnerSkipped(cfg, day, f)) continue;
         if (fixedApplies(f, ymd, day.wd)) out.push({ place: f.place, name: f.short || f.label || f.place, start: f.start, end: f.end });
       }
       return out;
@@ -3555,7 +3626,19 @@
       try { localStorage.setItem(VIEW_KEY, st.viewMode); } catch (_) { /* yok say */ }
       applyViewMode();
     });
+    $('officialAsk').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ask]');
+      if (!b) return;
+      const [ymd, field, value] = b.getAttribute('data-ask').split('|');
+      saveDayAsk(ymd, field, value);
+    });
     $('sheet').addEventListener('click', (e) => {
+      const ask = e.target.closest('[data-ask]');
+      if (ask) {
+        const [ymd, field, value] = ask.getAttribute('data-ask').split('|');
+        saveDayAsk(ymd, field, value);
+        return;
+      }
       if (e.target === $('sheet') || e.target.closest('[data-close]')) return closeDay();
       const pb = e.target.closest('[data-push]');
       if (pb) return void pushAction(pb.getAttribute('data-push'));
