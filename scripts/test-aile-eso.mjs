@@ -85,11 +85,12 @@ eq('tatil cümlesi', html.includes('id="planFab"') && html.includes('id="vacAdd"
 eq('eso yok', !html.includes('id="esoDock"') && !html.includes('ESO_HI') && !html.includes('interpretAssist') && !html.includes('Buyrun Doktor') && !html.includes('Konuşarak söyle'));
 eq('İ ikonu üretilmiyor', !html.includes("icon: 'İ'") && !html.includes('short: \'İmza\''));
 eq('gelir ekle ve roster', html.includes('>Gelir ekle<') && html.includes('id="moneyMemo"') && html.includes('class="clinic-btn') && html.includes('id="btnRoster"') && html.includes('function moneyMonthTotals') && !html.includes('id="moneyClinic"') && !html.includes('Ciro girişleri') && !html.includes('Son 6 ay'));
-eq('önbellek v38', sw.includes("const CACHE = 'aile-shell-v38'") && sw.includes('/aile/work-cal.mjs') && !sw.includes('logo-dis-wide') && !html.includes('logo-dis-wide') && !html.includes("'<span>' + esc(c.label)") && html.includes('id="conflicts"') && html.includes('class="sug"') && html.includes('hours ticks') && html.includes("const bad = past ? ''") && html.includes('id="calYes"') && html.includes('family-planner-calendar') && html.includes('partner_off_acibadem_2026_10_11') && html.includes('id="schAdd"') && html.includes('school_closed_2026_11_16_20') && html.includes('vacation_hongkong_2026_11_18_25') && html.includes('visa_norway_2026_11_05_brief') && html.includes('family_appt_2026_11_08_alparslan') && html.includes('family_appt_2026_11_09_uk_visa') && html.includes("'hepimiz'") && html.includes('keyOf'));
+eq('önbellek v39', sw.includes("const CACHE = 'aile-shell-v39'") && sw.includes('/aile/work-cal.mjs') && !sw.includes('logo-dis-wide') && !html.includes('logo-dis-wide') && !html.includes("'<span>' + esc(c.label)") && html.includes('id="conflicts"') && html.includes('class="sug"') && html.includes('hours ticks') && html.includes("const bad = past ? ''") && html.includes('id="calYes"') && html.includes('family-planner-calendar') && html.includes('partner_off_acibadem_2026_10_11') && html.includes('id="schAdd"') && html.includes('school_closed_2026_11_16_20') && html.includes('vacation_hongkong_2026_11_18_25') && html.includes('visa_norway_2026_11_05_brief') && html.includes('family_appt_2026_11_08_alparslan') && html.includes('family_appt_2026_11_09_uk_visa') && html.includes("'hepimiz'") && html.includes('keyOf'));
 eq('geçmiş kilit', html.includes('Geçmiş gün değişmez') && html.includes('Gerçekleşti') && html.includes('partner_off_2026_10_10') && html.includes('vfs_cekya_2026_10_16'));
 eq('halı motifi', html.includes('function carpetSvg') && html.includes('home_help_carpet') && html.includes("fill=\"#c8102e\"") && !html.includes('function schoolRunHelp'));
 eq('resmi gün', html.includes('id="officialAsk"') && html.includes('function partnerSkipped') && html.includes('data-ask=') && html.includes('acibadem_sat_0900_1400'));
 eq('flyco müsait', html.includes('FLYCO · alıp bırakma müsait') && html.includes('const isFlyco') && !html.includes("u === 'FLYCO' || u.startsWith('FLYCO') || u.includes('YERDR')"));
+eq('etkinlik düzenle', html.includes('data-editevent') && html.includes('data-editvac') && html.includes('data-editsch') && html.includes('telefon: tek sütun') && html.includes('function resetPlanEdit'));
 
 const moneyStart = script.indexOf('function placeBlob');
 const moneyEnd = script.indexOf('function moneyMonthEnd');
@@ -195,6 +196,27 @@ eq('ikinci cumartesiye çevir', migrate(fixedSat) === true);
 eq('her cumartesi kalktı', fixedSat.partnerFixed.some((x) => Number(x.monthlyNth && x.monthlyNth.n) === 2 && !(x.weekdays || []).length) && !fixedSat.partnerFixed.some((x) => x.start === '09:00' && x.end === '14:00' && (x.weekdays || []).includes(6)));
 eq('salı hastane durur', fixedSat.partnerFixed.some((x) => (x.weekdays || []).includes(2) && x.end === '16:00'));
 eq('londra kaydı durur', fixedSat.vacations.some((v) => v.label === 'Londra' && v.from === '2026-12-20' && v.to === '2026-12-27'));
+const hours = {
+  configMigrations: ['acibadem_sat_0900_1400', 'acibadem_sat_2nd_0900_1400'],
+  places: { altunizade: { label: 'Acıbadem Hastanesi', short: 'Acıbadem' } },
+  partnerFixed: [
+    { place: 'altunizade', label: 'Acıbadem Hastanesi', short: 'Acıbadem', weekdays: [2], start: '10:00', end: '16:00' },
+    { place: 'altunizade', label: 'Acıbadem Hastanesi', short: 'Acıbadem', monthlyNth: { weekday: 6, n: 2 }, start: '10:00', end: '16:00' },
+    { place: 'muayene', label: 'Muayene', short: 'Diş', weekdays: [6], start: '10:00', end: '16:00' },
+  ],
+  plans: { '2026-12': {
+    '2026-12-12': { place: 'altunizade', label: 'Acıbadem Hastanesi', start: '10:00', end: '16:00' },
+    '2026-12-08': { place: 'altunizade', label: 'Acıbadem Hastanesi', start: '10:00', end: '16:00' },
+  } },
+  vacations: [{ from: '2026-12-20', to: '2026-12-27', label: 'Londra' }],
+};
+eq('saat düzeltmesi', migrate(hours) === true);
+eq('ikinci cumartesi 9-14', hours.partnerFixed.some((x) => x.place === 'altunizade' && x.start === '09:00' && x.end === '14:00' && Number(x.monthlyNth && x.monthlyNth.n) === 2) && !hours.partnerFixed.some((x) => /acıbadem/i.test(String(x.label || '')) && ((x.weekdays || []).includes(6) || Number(x.monthlyNth && x.monthlyNth.weekday) === 6) && x.start === '10:00' && x.end === '16:00'));
+eq('salı 10-16 durur', hours.partnerFixed.some((x) => (x.weekdays || []).includes(2) && x.start === '10:00' && x.end === '16:00'));
+eq('diş cumartesi 10-16 durur', hours.partnerFixed.some((x) => x.place === 'muayene' && (x.weekdays || []).includes(6) && x.start === '10:00' && x.end === '16:00'));
+eq('12 aralık plan 9-14', hours.plans['2026-12']['2026-12-12'].start === '09:00' && hours.plans['2026-12']['2026-12-12'].end === '14:00');
+eq('salı plan 10-16 durur', hours.plans['2026-12']['2026-12-08'].start === '10:00' && hours.plans['2026-12']['2026-12-08'].end === '16:00');
+eq('londra saat düzeltmesinde durur', hours.vacations.some((v) => v.label === 'Londra' && v.from === '2026-12-20'));
 const holIcs = buildWorkIcs({
   partnerFixed: [{ place: 'altunizade', label: 'Acıbadem Hastanesi', start: '09:00', end: '14:00', weekdays: [5], skipPublicHolidays: true }],
   dayAsks: { '2027-01-01': { partner: 'work' } },

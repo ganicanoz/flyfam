@@ -555,6 +555,49 @@
     .oa-q { display: flex; gap: 4px; align-items: center; }
     .oa-q button { min-height: 28px; padding: 2px 8px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
     .oa-q button.on { background: #1c3f3a; color: #fff; border-color: #1c3f3a; }
+    .entry { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+    .entry .acts { display: flex; flex-wrap: wrap; gap: 6px; }
+    /* telefon: tek sütun */
+    @media (max-width: 959px) {
+      #tabPlan { grid-template-columns: minmax(0, 1fr); }
+      #tabPlan .roster-card, #tabPlan #boxConf, #tabPlan .share-card, #tabPlan .clinic-card, #tabPlan .cal-card,
+      #tabPlan .board-column > .card, #tabPlan .board-column > details.card { grid-column: 1 / -1; }
+    }
+    @media (max-width: 760px) {
+      .top { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 8px; }
+      .top .title { min-width: 0; white-space: nowrap; }
+      .wx { max-width: 42vw; overflow: hidden; text-overflow: ellipsis; }
+      #planFab { position: static; order: 1; grid-column: 1 / -1; width: auto; height: 44px; margin: 0; right: auto; bottom: auto; border-radius: 12px; font-size: 18px; box-shadow: none; }
+      #tabPlan .roster-card, #tabPlan #boxConf { order: 2; }
+      #tabPlan .share-card { order: 3; }
+      #tabPlan .clinic-card { order: 4; }
+      #tabPlan .board-column > .card:not(#boxConf):not(.share-card) { order: 5; }
+      #tabPlan .board-column > details.card { order: 6; }
+      .month { grid-column: 1 / -1; width: 100%; justify-content: center; margin-left: 0; }
+      .net { grid-column: 1 / -1; justify-self: start; }
+      .cal-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+      .calendar-addon { margin-left: 0; }
+      .seg-toggle { grid-column: 1 / -1; margin-left: 0; display: grid; grid-template-columns: 1fr 1fr; }
+      .suitability-key { gap: 4px; }
+      .oa-row { display: grid; align-items: stretch; }
+      .oa-q { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+      .sum-grid { flex-direction: column; overflow: visible; }
+      .sum { min-width: 0; width: 100%; }
+      .plan-form label { display: grid; gap: 4px; }
+      .plan-form input, .plan-form select, .money-form input, .money-form label, .row label input { width: 100%; min-width: 0; max-width: 100%; }
+      .money-form { display: grid; }
+      .money-form label { display: grid; gap: 4px; }
+      #moneyCard .card-h { flex-wrap: wrap; }
+      .row label { flex: 1 1 100%; }
+      #actionBar { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+      #actionBar #selStatus, #actionBar #planSaveStamp { grid-column: 1 / -1; text-align: center; }
+      body:not(.tab-fin):not(.tab-todo) main { padding-bottom: 84px; }
+      .lrow { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; }
+      .lrow .ln { white-space: normal; }
+      .cell .work { flex-wrap: nowrap; overflow: hidden; }
+      #frame, #runs, #travel { overflow-x: auto; }
+      .ghost.small, .daypick .x, .box .x, button.mini, .oa-q button { min-height: 32px; }
+    }
   </style>
 </head>
 <body>
@@ -843,7 +886,7 @@
       finance: { daily: [], monthly: [], since: '', debt: { sources: [], label: '' } },
     };
 
-    const st = { month: null, data: null, full: {}, config: null, draft: {}, draftDirty: false, travelDirty: false, cfgDirty: false, wx: null, openDay: null, activeGroup: null, viewMode: (() => { try { return localStorage.getItem('flyfam_family_plan_view_v1'); } catch (_) { return null; } })(), bearer: null, via: null, summaryGroups: [], newConf: new Set(), lastRes: null, fin: {}, tab: 'plan', ciroForce: false };
+    const st = { month: null, data: null, full: {}, config: null, draft: {}, draftDirty: false, travelDirty: false, cfgDirty: false, wx: null, openDay: null, activeGroup: null, viewMode: (() => { try { return localStorage.getItem('flyfam_family_plan_view_v1'); } catch (_) { return null; } })(), bearer: null, via: null, summaryGroups: [], newConf: new Set(), lastRes: null, fin: {}, tab: 'plan', ciroForce: false, editVac: -1, editEvent: '', editSch: '' };
 
     // ---------- yardımcılar ----------
     const $ = (id) => document.getElementById(id);
@@ -2154,8 +2197,8 @@
         vacEl.innerHTML = list.length ? list.map((v, i) => {
           const bad = vacationProblem(v.from, v.to);
           const n = bad ? 0 : Math.round((Date.parse(v.to) - Date.parse(v.from)) / 86400000) + 1;
-          return '<div' + (bad ? ' class="vac-bad"' : v.to < today ? ' class="past"' : '') + '>🏖️ <b>' + esc(longDate(v.from)) + ' → ' + esc(longDate(v.to)) + '</b>' + (n ? ' · ' + n + ' gün' : '') + (v.label ? ' · ' + esc(v.label) : '') +
-            (bad ? ' <span class="dirty">⚠ ' + esc(bad) + ' — silip yeniden gir</span>' : '') + ' <button type="button" class="ghost small" data-delvac="' + i + '">sil</button></div>';
+          return '<div class="entry' + (bad ? ' vac-bad' : v.to < today ? ' past' : '') + '"><div>🏖️ <b>' + esc(longDate(v.from)) + ' → ' + esc(longDate(v.to)) + '</b>' + (n ? ' · ' + n + ' gün' : '') + (v.label ? ' · ' + esc(v.label) : '') +
+            (bad ? ' <span class="dirty">⚠ ' + esc(bad) + '</span>' : '') + '</div><div class="acts"><button type="button" class="ghost small" data-editvac="' + i + '">düzenle</button><button type="button" class="ghost small" data-delvac="' + i + '">sil</button></div></div>';
         }).join('') : '<span class="muted">Tatil girilmedi.</span>';
       }
       renderSchoolClosed(cfg);
@@ -2171,8 +2214,10 @@
         const key = [a.date, a.start || '', a.end || '', a.label || ''].join('|');
         if (seen.has(key)) continue;
         seen.add(key);
-        const n = list.filter((x) => [x.date, x.start || '', x.end || '', x.label || ''].join('|') === key).length;
-        rows.push('<div>📍 <b>' + esc(longDate(a.date)) + '</b> · ' + esc(a.start || '') + (a.end ? '–' + esc(a.end) : '') + (a.label ? ' · ' + esc(a.label) : '') + (n >= 3 ? ' · hepimiz' : '') + ' <button type="button" class="ghost small" data-delevent="' + esc(key) + '">sil</button></div>');
+        const people = list.filter((x) => [x.date, x.start || '', x.end || '', x.label || ''].join('|') === key).map((x) => x.person);
+        const P = cfg.people || {};
+        const who = people.includes('child') && people.includes('partner') && people.includes('crew') ? 'Hepimiz' : people.map((p) => P[p] || (p === 'child' ? 'Çocuk' : p === 'partner' ? 'Eş' : 'Ekip')).join(', ');
+        rows.push('<div class="entry"><div>📍 <b>' + esc(longDate(a.date)) + '</b> · ' + esc(a.start || '') + (a.end ? '–' + esc(a.end) : '') + (a.label ? ' · ' + esc(a.label) : '') + ' · ' + esc(who) + '</div><div class="acts"><button type="button" class="ghost small" data-editevent="' + esc(key) + '">düzenle</button><button type="button" class="ghost small" data-delevent="' + esc(key) + '">sil</button></div></div>');
       }
       el.innerHTML = rows.length ? rows.join('') : '<span class="muted">Etkinlik yok.</span>';
     }
@@ -2195,7 +2240,7 @@
       el.innerHTML = ranges.length
         ? ranges.map((r, i) => {
           const n = Math.round((Date.parse(r.to) - Date.parse(r.from)) / 86400000) + 1;
-          return '<div' + (r.to < today ? ' class="past"' : '') + '><b style="color:#991b1b">' + esc(longDate(r.from)) + (r.to !== r.from ? ' → ' + esc(longDate(r.to)) : '') + '</b> · ' + n + ' gün <button type="button" class="ghost small" data-delsch="' + i + '">sil</button></div>';
+          return '<div class="entry' + (r.to < today ? ' past' : '') + '"><div><b style="color:#991b1b">' + esc(longDate(r.from)) + (r.to !== r.from ? ' → ' + esc(longDate(r.to)) : '') + '</b> · ' + n + ' gün</div><div class="acts"><button type="button" class="ghost small" data-editsch="' + i + '">düzenle</button><button type="button" class="ghost small" data-delsch="' + i + '">sil</button></div></div>';
         }).join('')
         : '<span class="muted">Ek okul tatili yok.</span>';
       el._ranges = ranges;
@@ -2563,6 +2608,64 @@
           return next;
         });
         done.push('acibadem_sat_2nd_0900_1400');
+        changed = true;
+      }
+      if (!done.includes('acibadem_altunizade_sat2_0900_1400')) {
+        const from = '2026-12-05';
+        const hospitalBlob = (item) => String((item && item.place) || '') + ' ' + String((item && item.label) || '') + ' ' + String((item && item.short) || '');
+        pf = pf.map((item) => {
+          if (!item || typeof item !== 'object' || !isHospitalText(hospitalBlob(item))) return item;
+          const wds = Array.isArray(item.weekdays) ? item.weekdays.map(Number) : [];
+          const nthSat = Number(item.monthlyNth && item.monthlyNth.weekday) === 6;
+          const oneOff = Array.isArray(item.dates) && item.dates.length && !wds.length && !nthSat;
+          if (oneOff) return item;
+          const onlySat = (wds.length === 1 && wds[0] === 6) || (nthSat && !wds.length);
+          if (onlySat && (item.start !== '09:00' || item.end !== '14:00' || Number(item.monthlyNth && item.monthlyNth.n) !== 2)) {
+            const next = { ...item, start: '09:00', end: '14:00', monthlyNth: { weekday: 6, n: 2 }, from: item.from || from, skipPublicHolidays: item.skipPublicHolidays !== false };
+            delete next.weekdays;
+            return next;
+          }
+          if (wds.includes(6) && wds.length > 1 && item.start === '10:00' && item.end === '16:00') return { ...item, weekdays: wds.filter((d) => d !== 6) };
+          return item;
+        });
+        let kept = false;
+        pf = pf.filter((item) => {
+          if (!item || !isHospitalText(hospitalBlob(item))) return true;
+          const wds = Array.isArray(item.weekdays) ? item.weekdays.map(Number) : [];
+          const second = !wds.length && item.start === '09:00' && item.end === '14:00' && Number(item.monthlyNth && item.monthlyNth.weekday) === 6 && Number(item.monthlyNth && item.monthlyNth.n) === 2;
+          if (!second) return true;
+          if (kept) return false;
+          kept = true;
+          return true;
+        });
+        if (!kept) {
+          let place = 'altunizade';
+          const places = full.places && typeof full.places === 'object' && !Array.isArray(full.places) ? full.places : {};
+          for (const [k, p] of Object.entries(places)) {
+            if (p && isHospitalText(String(p.label || '') + ' ' + String(p.short || '') + ' ' + k)) { place = k; break; }
+          }
+          pf.push({ place, label: HOSPITAL_LABEL, short: HOSPITAL_SHORT, start: '09:00', end: '14:00', monthlyNth: { weekday: 6, n: 2 }, from, skipPublicHolidays: true });
+        }
+        const plans = full.plans && typeof full.plans === 'object' ? full.plans : null;
+        if (plans) {
+          for (const bucket of Object.values(plans)) {
+            if (!bucket || typeof bucket !== 'object') continue;
+            for (const [ymd, raw] of Object.entries(bucket)) {
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd) || ymd < from) continue;
+              const utc = new Date(ymd + 'T12:00:00Z').getUTCDay();
+              const wd = utc === 0 ? 7 : utc;
+              if (wd !== 6 || Math.floor((Number(ymd.slice(8, 10)) - 1) / 7) + 1 !== 2) continue;
+              const picks = Array.isArray(raw) ? raw : [raw];
+              const next = picks.map((p) => {
+                if (!p || p.start !== '10:00' || p.end !== '16:00') return p;
+                if (!isHospitalText(String(p.place || '') + ' ' + String(p.label || '') + ' ' + String(p.short || ''))) return p;
+                return { ...p, start: '09:00', end: '14:00' };
+              });
+              bucket[ymd] = Array.isArray(raw) ? next : next[0];
+            }
+          }
+        }
+        done.push('acibadem_altunizade_sat2_0900_1400');
         changed = true;
       }
       if (!changed) return false;
@@ -3977,19 +4080,50 @@
       renderCalendarLink();
       await persist('calStatus', 'Senkron kapatıldı.');
     });
+    function resetPlanEdit() {
+      st.editVac = -1; st.editEvent = ''; st.editSch = '';
+      $('vacAdd').textContent = 'Tatil ekle';
+      $('evtAdd').textContent = 'Etkinlik ekle';
+      $('schAdd').textContent = 'Okul tatili ekle';
+      $('vacFrom').value = ''; $('vacTo').value = ''; $('vacLabel').value = '';
+      $('evtDate').value = ''; $('evtStart').value = ''; $('evtEnd').value = ''; $('evtLabel').value = ''; $('evtWho').value = 'all';
+      $('schFrom').value = ''; $('schTo').value = '';
+    }
     $('vacAdd').addEventListener('click', async () => {
       const from = $('vacFrom').value, to = $('vacTo').value || $('vacFrom').value;
       const bad = vacationProblem(from, to);
       if (bad) { $('vacStatus').innerHTML = '<span class="dirty">Tarihleri kontrol et: ' + esc(bad) + ' (' + esc(longDate(from)) + ' → ' + esc(longDate(to)) + ')</span>'; return; }
-      st.full.vacations = [...(st.full.vacations || []), { from, to, label: $('vacLabel').value.trim() }].sort((a, b) => a.from.localeCompare(b.from));
+      const list = [...(st.full.vacations || [])];
+      const item = { from, to, label: $('vacLabel').value.trim() };
+      if (st.editVac >= 0 && st.editVac < list.length) list[st.editVac] = item;
+      else list.push(item);
+      st.full.vacations = list.sort((a, b) => a.from.localeCompare(b.from));
+      const editing = st.editVac >= 0;
+      st.editVac = -1;
+      $('vacAdd').textContent = 'Tatil ekle';
       rebuildConfig();
       const dropped = dropVacationPicks();
-      if (await persist('vacStatus', 'Tatil eklendi ✓' + (dropped ? ' · tatile denk gelen ' + dropped + ' iş günü çıkarıldı' : ''))) { $('vacFrom').value = ''; $('vacTo').value = ''; $('vacLabel').value = ''; render(); }
+      if (await persist('vacStatus', (editing ? 'Tatil güncellendi ✓' : 'Tatil eklendi ✓') + (dropped ? ' · tatile denk gelen ' + dropped + ' iş günü çıkarıldı' : ''))) { $('vacFrom').value = ''; $('vacTo').value = ''; $('vacLabel').value = ''; render(); }
     });
     $('vacList').addEventListener('click', async (e) => {
+      const edit = e.target.closest('[data-editvac]');
+      if (edit) {
+        const i = Number(edit.getAttribute('data-editvac'));
+        const v = (st.full.vacations || [])[i];
+        if (!v) return;
+        $('vacFrom').value = v.from || '';
+        $('vacTo').value = v.to || '';
+        $('vacLabel').value = v.label || '';
+        st.editVac = i;
+        $('vacAdd').textContent = 'Kaydet';
+        showPlanKind('vac');
+        return;
+      }
       const b = e.target.closest('[data-delvac]');
       if (!b) return;
       st.full.vacations = (st.full.vacations || []).filter((_, i) => i !== Number(b.getAttribute('data-delvac')));
+      st.editVac = -1;
+      $('vacAdd').textContent = 'Tatil ekle';
       rebuildConfig();
       if (await persist('vacStatus', 'Silindi')) render();
     });
@@ -4000,23 +4134,43 @@
       const school = { ...(st.full.school || st.config.school || DEFAULT_CONFIG.school) };
       const closed = new Set(Array.isArray(school.closedDates) ? school.closedDates : []);
       const extra = new Set(Array.isArray(school.extraClosed) ? school.extraClosed : []);
+      if (st.editSch) {
+        const [a, b] = st.editSch.split('|');
+        for (let d = a; d <= b; d = addDays(d, 1)) { closed.delete(d); extra.delete(d); }
+      }
       for (let d = from; d <= to; d = addDays(d, 1)) { closed.add(d); extra.add(d); }
       school.closedDates = [...closed].sort();
       school.extraClosed = [...extra].sort();
+      const editing = !!st.editSch;
+      st.editSch = '';
+      $('schAdd').textContent = 'Okul tatili ekle';
       st.full.school = school;
       rebuildConfig();
-      if (await persist('schStatus', 'Okul tatili takvime işlendi ✓')) { $('schFrom').value = ''; $('schTo').value = ''; render(); }
+      if (await persist('schStatus', editing ? 'Okul tatili güncellendi ✓' : 'Okul tatili takvime işlendi ✓')) { $('schFrom').value = ''; $('schTo').value = ''; render(); }
     });
     $('schList').addEventListener('click', async (e) => {
+      const ranges = $('schList')._ranges || schoolClosedRanges(((st.config.school || {}).extraClosed) || []);
+      const edit = e.target.closest('[data-editsch]');
+      if (edit) {
+        const r = ranges[Number(edit.getAttribute('data-editsch'))];
+        if (!r) return;
+        $('schFrom').value = r.from;
+        $('schTo').value = r.to;
+        st.editSch = r.from + '|' + r.to;
+        $('schAdd').textContent = 'Kaydet';
+        showPlanKind('school');
+        return;
+      }
       const b = e.target.closest('[data-delsch]');
       if (!b) return;
-      const ranges = $('schList')._ranges || schoolClosedRanges(((st.config.school || {}).extraClosed) || []);
       const r = ranges[Number(b.getAttribute('data-delsch'))];
       if (!r) return;
       const school = { ...(st.full.school || st.config.school || DEFAULT_CONFIG.school) };
       const drop = (d) => d < r.from || d > r.to;
       school.extraClosed = (Array.isArray(school.extraClosed) ? school.extraClosed : []).filter(drop);
       school.closedDates = (Array.isArray(school.closedDates) ? school.closedDates : []).filter(drop);
+      st.editSch = '';
+      $('schAdd').textContent = 'Okul tatili ekle';
       st.full.school = school;
       rebuildConfig();
       if (await persist('schStatus', 'Silindi')) render();
@@ -4028,12 +4182,13 @@
       $('planFormEvent').hidden = kind !== 'event';
       $('planFormSchool').hidden = kind !== 'school';
     }
-    $('planFab').addEventListener('click', () => showPlanKind(''));
+    $('planFab').addEventListener('click', () => { resetPlanEdit(); showPlanKind(''); });
     $('planSheet').addEventListener('click', (e) => {
       const k = e.target.closest('[data-plan-kind]');
       if (k) { showPlanKind(k.getAttribute('data-plan-kind')); return; }
       if (e.target.id === 'planSheet' || e.target.closest('[data-plan-close]')) $('planSheet').hidden = true;
     });
+    const eventKeyOf = (a) => [a.date, a.start || '', a.end || '', a.label || ''].join('|');
     $('evtAdd').addEventListener('click', async () => {
       const date = $('evtDate').value;
       const start = $('evtStart').value;
@@ -4042,18 +4197,40 @@
       const who = $('evtWho').value;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !start || !label) { $('evtStatus').innerHTML = '<span class="dirty">Tarih, saat ve ad gerekli.</span>'; return; }
       const people = who === 'all' ? ['child', 'partner', 'crew'] : [who];
-      const list = Array.isArray(st.full.familyAppointments) ? st.full.familyAppointments.slice() : [];
+      let list = Array.isArray(st.full.familyAppointments) ? st.full.familyAppointments.slice() : [];
+      const editing = !!st.editEvent;
+      if (editing) list = list.filter((a) => eventKeyOf(a) !== st.editEvent);
       const idBase = Date.now().toString(36);
       for (const person of people) list.push({ id: idBase + '-' + person, person, date, start, end: end || '', label });
+      st.editEvent = '';
+      $('evtAdd').textContent = 'Etkinlik ekle';
       st.full.familyAppointments = list;
       rebuildConfig();
-      if (await persist('evtStatus', 'Etkinlik takvime işlendi ✓')) { $('evtLabel').value = ''; render(); }
+      if (await persist('evtStatus', editing ? 'Etkinlik güncellendi ✓' : 'Etkinlik takvime işlendi ✓')) { $('evtDate').value = ''; $('evtStart').value = ''; $('evtEnd').value = ''; $('evtLabel').value = ''; $('evtWho').value = 'all'; render(); }
     });
     $('evtList').addEventListener('click', async (e) => {
+      const edit = e.target.closest('[data-editevent]');
+      if (edit) {
+        const key = edit.getAttribute('data-editevent');
+        const rows = (st.full.familyAppointments || []).filter((a) => eventKeyOf(a) === key);
+        const a = rows[0];
+        if (!a) return;
+        const people = new Set(rows.map((x) => x.person));
+        $('evtDate').value = a.date || '';
+        $('evtStart').value = a.start || '';
+        $('evtEnd').value = a.end || '';
+        $('evtLabel').value = a.label || '';
+        $('evtWho').value = people.has('child') && people.has('partner') && people.has('crew') ? 'all' : (a.person || 'all');
+        st.editEvent = key;
+        $('evtAdd').textContent = 'Kaydet';
+        showPlanKind('event');
+        return;
+      }
       const b = e.target.closest('[data-delevent]');
       if (!b) return;
       const key = b.getAttribute('data-delevent');
-      st.full.familyAppointments = (st.full.familyAppointments || []).filter((a) => [a.date, a.start || '', a.end || '', a.label || ''].join('|') !== key);
+      st.full.familyAppointments = (st.full.familyAppointments || []).filter((a) => eventKeyOf(a) !== key);
+      if (st.editEvent === key) { st.editEvent = ''; $('evtAdd').textContent = 'Etkinlik ekle'; }
       rebuildConfig();
       if (await persist('evtStatus', 'Silindi')) render();
     });
