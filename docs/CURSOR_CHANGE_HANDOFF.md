@@ -30,6 +30,15 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-01 — Hastane günü diğer çalışma günleri gibi
+
+- **Takvim:** Acıbadem gününün çerçevesi diğer çalışma günleriyle aynı yeşil çizgi. Bordo dolgu kalktı. Geçmiş gün soluk gri, çakışma kırmızı durur.
+- **Bugün:** Yeşil şerit, dolu tarih ve halka aynı.
+- **Dosya:** `support/aile/index.html`, önbellek `aile-shell-v41`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`.
+- **Doğrulama:** İki test OK. Canlı `/aile/sw.js` `aile-shell-v41`; sayfada `.cell.hosp` rengi `#1f4f48`, `#9f1239` yok.
+- **Canlı:** OK. PR #176 merge `4698f9ba`, deploy `46610664438`.
+- **Koruma:** İkinci cumartesi 09:00–14:00, salı hastane saati, diş cumartesisi, kayıtlı tatiller ve resmi gün sorusu aynı. Aile cron çağrılmaz.
+
 ### 2026-12-01 — Hastane günü çerçevesi, bugün daha belirgin
 
 - **Takvim:** Acıbadem vardiyası olan günlerin çerçevesi bordo. Çakışma gününün kırmızı çerçevesi durur.
