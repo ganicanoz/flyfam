@@ -2546,9 +2546,23 @@
         for (const [k, p] of Object.entries(places)) {
           if (p && isHospitalText(String(p.label || '') + ' ' + String(p.short || '') + ' ' + k)) { place = k; break; }
         }
-        const has = pf.some((item) => item && item.from === from && item.start === '09:00' && item.end === '14:00' && Array.isArray(item.weekdays) && item.weekdays.map(Number).includes(6) && isHospitalText(String(item.place || '') + ' ' + String(item.label || '')));
-        if (!has) pf.push({ place, label: HOSPITAL_LABEL, short: HOSPITAL_SHORT, start: '09:00', end: '14:00', weekdays: [6], from, skipPublicHolidays: true });
+        const has = pf.some((item) => item && Number(item.monthlyNth?.weekday) === 6 && Number(item.monthlyNth?.n) === 2 && item.start === '09:00' && item.end === '14:00' && isHospitalText(String(item.place || '') + ' ' + String(item.label || '')));
+        if (!has) pf.push({ place, label: HOSPITAL_LABEL, short: HOSPITAL_SHORT, start: '09:00', end: '14:00', monthlyNth: { weekday: 6, n: 2 }, from, skipPublicHolidays: true });
         done.push('acibadem_sat_0900_1400');
+        changed = true;
+      }
+      if (!done.includes('acibadem_sat_2nd_0900_1400')) {
+        const from = '2026-12-05';
+        pf = pf.map((item) => {
+          if (!item || item.start !== '09:00' || item.end !== '14:00') return item;
+          if (!isHospitalText(String(item.place || '') + ' ' + String(item.label || '') + ' ' + String(item.short || ''))) return item;
+          const wds = Array.isArray(item.weekdays) ? item.weekdays.map(Number) : [];
+          if (!(wds.length === 1 && wds[0] === 6)) return item;
+          const next = { ...item, monthlyNth: { weekday: 6, n: 2 }, from: item.from || from, skipPublicHolidays: item.skipPublicHolidays !== false };
+          delete next.weekdays;
+          return next;
+        });
+        done.push('acibadem_sat_2nd_0900_1400');
         changed = true;
       }
       if (!changed) return false;
