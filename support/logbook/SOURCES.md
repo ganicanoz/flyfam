@@ -39,6 +39,9 @@ User corrected ME: no flight duration in SE/ME; only previous balance carried. O
 - PF choices persist immediately; Seçimleri kaydet preserves page and, when signed in, invokes verified FlyFam online save. Cloud snapshots retain Gmail processed-message IDs and the completed flight watermark across devices; auth tokens are never in state.
 - Incremental Gmail: q after UTC epoch at start of last saved flight day plus Flight Logbook label. Skip known processed immutable message IDs before reading full payload. Add only flights newer than the completed flight timestamp. Future simulator dates never move the flight cursor. Failed fetches remain retryable and prevent advancing the watermark; parsed mail dedup/PF preservation and explicit exclusions remain. Source: https://developers.google.com/workspace/gmail/api/guides/filtering .
 
+## v1.5.9
+- Remarks show only the stored note. Sunrise and sunset text is not written into the notes column. Night time still uses sunset plus 30 minutes and sunrise minus 30 minutes.
+
 ## v1.5.8
 - Observer or safety-pilot crew role is logged. Those flights are not PIC time: block stays in the co-pilot column and the remark says Safety pilot. First officer handling is unchanged.
 - NAME PIC shows the initials of the given names and the full surname. The cell title keeps the full name.

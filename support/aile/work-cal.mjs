@@ -24,6 +24,7 @@ const weekday = (ymd) => {
 };
 
 function fixedApplies(f, ymd, wd) {
+  if (typeof f.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.from) && ymd < f.from) return false;
   if (Array.isArray(f.skipDates) && f.skipDates.includes(ymd)) return false;
   if (Array.isArray(f.dates) && f.dates.includes(ymd)) return true;
   if (Array.isArray(f.weekdays) && f.weekdays.includes(wd)) return true;
@@ -80,6 +81,14 @@ function fold(line) {
   return out;
 }
 
+function partnerOff(cfg, ymd, holFull, item) {
+  if (!item || item.skipPublicHolidays === false) return false;
+  const ans = cfg && cfg.dayAsks && cfg.dayAsks[ymd];
+  if (ans && ans.partner === 'work') return false;
+  if (ans && ans.partner === 'off') return true;
+  return !!holFull;
+}
+
 function stampOf(ymd, hm) {
   return ymd.replace(/-/g, '') + 'T' + String(hm).replace(':', '') + '00';
 }
@@ -121,7 +130,7 @@ export function buildWorkIcs(cfg, opts = {}) {
     }
     for (const f of src.partnerFixed || []) {
       if (!f || typeof f !== 'object') continue;
-      if (holFull && f.skipPublicHolidays !== false) continue;
+      if (partnerOff(src, ymd, holFull, f)) continue;
       if (!fixedApplies(f, ymd, wd)) continue;
       const start = hmOk(f.start);
       const end = hmOk(f.end);

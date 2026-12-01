@@ -78,15 +78,18 @@ eq('o gün tek sefer kalkar', sat.partnerFixed.some((x) => x.place === 'muayene'
 eq('o gün seçim silinir', sat.plans['2026-10']['2026-10-10'] && sat.plans['2026-10']['2026-10-12']);
 const vfs = sat.partnerFixed.find((x) => Array.isArray(x.dates) && x.dates.includes('2026-10-16'));
 eq('vfs randevu', !!vfs && vfs.place === 'vfs' && vfs.label === 'Çekya vize' && vfs.short === 'VFS' && vfs.start === '13:20' && vfs.end === '15:40' && vfs.includesTravel === true && /14:00/.test(vfs.note) && sat.places.vfs && sat.places.vfs.label === 'VFS');
+eq('cumartesi 09-14', sat.partnerFixed.some((x) => x.start === '09:00' && x.end === '14:00' && x.from === '2026-12-05' && Array.isArray(x.weekdays) && x.weekdays.includes(6) && /acıbadem/i.test(String(x.label || ''))));
 eq('cumartesi tekrar yok', migrate(sat) === false);
 
 eq('tatil cümlesi', html.includes('id="planFab"') && html.includes('id="vacAdd"') && !html.includes('id="boxVac"') && !html.includes('nereye gidiyoruz kankam'));
 eq('eso yok', !html.includes('id="esoDock"') && !html.includes('ESO_HI') && !html.includes('interpretAssist') && !html.includes('Buyrun Doktor') && !html.includes('Konuşarak söyle'));
 eq('İ ikonu üretilmiyor', !html.includes("icon: 'İ'") && !html.includes('short: \'İmza\''));
 eq('gelir ekle ve roster', html.includes('>Gelir ekle<') && html.includes('id="moneyMemo"') && html.includes('class="clinic-btn') && html.includes('id="btnRoster"') && html.includes('function moneyMonthTotals') && !html.includes('id="moneyClinic"') && !html.includes('Ciro girişleri') && !html.includes('Son 6 ay'));
-eq('önbellek v36', sw.includes("const CACHE = 'aile-shell-v36'") && sw.includes('/aile/work-cal.mjs') && !sw.includes('logo-dis-wide') && !html.includes('logo-dis-wide') && !html.includes("'<span>' + esc(c.label)") && html.includes('id="conflicts"') && html.includes('class="sug"') && html.includes('hours ticks') && html.includes("const bad = past ? ''") && html.includes('id="calYes"') && html.includes('family-planner-calendar') && html.includes('partner_off_acibadem_2026_10_11') && html.includes('id="schAdd"') && html.includes('school_closed_2026_11_16_20') && html.includes('vacation_hongkong_2026_11_18_25') && html.includes('visa_norway_2026_11_05_brief') && html.includes('family_appt_2026_11_08_alparslan') && html.includes('family_appt_2026_11_09_uk_visa') && html.includes("'hepimiz'") && html.includes('keyOf'));
+eq('önbellek v37', sw.includes("const CACHE = 'aile-shell-v37'") && sw.includes('/aile/work-cal.mjs') && !sw.includes('logo-dis-wide') && !html.includes('logo-dis-wide') && !html.includes("'<span>' + esc(c.label)") && html.includes('id="conflicts"') && html.includes('class="sug"') && html.includes('hours ticks') && html.includes("const bad = past ? ''") && html.includes('id="calYes"') && html.includes('family-planner-calendar') && html.includes('partner_off_acibadem_2026_10_11') && html.includes('id="schAdd"') && html.includes('school_closed_2026_11_16_20') && html.includes('vacation_hongkong_2026_11_18_25') && html.includes('visa_norway_2026_11_05_brief') && html.includes('family_appt_2026_11_08_alparslan') && html.includes('family_appt_2026_11_09_uk_visa') && html.includes("'hepimiz'") && html.includes('keyOf'));
 eq('geçmiş kilit', html.includes('Geçmiş gün değişmez') && html.includes('Gerçekleşti') && html.includes('partner_off_2026_10_10') && html.includes('vfs_cekya_2026_10_16'));
 eq('halı motifi', html.includes('function carpetSvg') && html.includes('home_help_carpet') && html.includes("fill=\"#c8102e\"") && !html.includes('function schoolRunHelp'));
+eq('resmi gün', html.includes('id="officialAsk"') && html.includes('function partnerSkipped') && html.includes('data-ask=') && html.includes('acibadem_sat_0900_1400'));
+eq('flyco müsait', html.includes('FLYCO · alıp bırakma müsait') && html.includes('const isFlyco') && !html.includes("u === 'FLYCO' || u.startsWith('FLYCO') || u.includes('YERDR')"));
 
 const moneyStart = script.indexOf('function placeBlob');
 const moneyEnd = script.indexOf('function moneyMonthEnd');
@@ -169,6 +172,19 @@ const ics = buildWorkIcs(hospOff, { today: '2026-10-12', from: '2026-10-01', to:
 eq('11 ekim takvimde yok', !ics.includes('20261011T'));
 eq('sonraki salı durur', ics.includes('DTSTART;TZID=Europe/Istanbul:20261013T090000') && ics.includes('SUMMARY:Acıbadem Hastanesi'));
 eq('uçuş takvime girmez', !ics.includes('PC9999') && ics.includes('X-WR-CALNAME:Çalışma'));
+const satIcs = buildWorkIcs({
+  partnerFixed: [{ place: 'altunizade', label: 'Acıbadem Hastanesi', short: 'Acıbadem', start: '09:00', end: '14:00', weekdays: [6], from: '2026-12-05', skipPublicHolidays: true }],
+  places: { altunizade: { label: 'Acıbadem Hastanesi', short: 'Acıbadem' } },
+  dayAsks: { '2026-12-12': { partner: 'off' } },
+}, { today: '2026-12-01', from: '2026-11-21', to: '2026-12-19' });
+eq('5 aralık 09-14', satIcs.includes('20261205T090000') && satIcs.includes('20261205T140000'));
+eq('eski cumartesi yok', !satIcs.includes('20261128T090000'));
+eq('çalışmıyor cevabı', !satIcs.includes('20261212T090000'));
+const holIcs = buildWorkIcs({
+  partnerFixed: [{ place: 'altunizade', label: 'Acıbadem Hastanesi', start: '09:00', end: '14:00', weekdays: [5], skipPublicHolidays: true }],
+  dayAsks: { '2027-01-01': { partner: 'work' } },
+}, { today: '2026-12-20', from: '2027-01-01', to: '2027-01-01' });
+eq('resmi günde çalışıyor', holIcs.includes('20270101T090000'));
 eq('onaysız otomatik yok', !html.includes('st.full.calendarOk = true;\n      ensureCalendarToken'));
 const calA = fs.readFileSync(path.join(root, 'supabase/functions/_shared/workCalendar.mjs'));
 const calB = fs.readFileSync(path.join(root, 'support/aile/work-cal.mjs'));
