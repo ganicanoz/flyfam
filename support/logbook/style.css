@@ -91,3 +91,4 @@ html.do-print .scroll,html.do-print body,html.do-print main{overflow:visible!imp
 @media print{
   .logbook tbody tr.voided td.void-blank{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+.picname{cursor:help}
