@@ -30,6 +30,15 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-01 — Hastane günü çerçevesi, bugün daha belirgin
+
+- **Takvim:** Acıbadem vardiyası olan günlerin çerçevesi bordo. Çakışma gününün kırmızı çerçevesi durur.
+- **Bugün:** Yeşil üst şerit, dolu tarih ve halka. Hastane günüyle çakışırsa ikisi birlikte görünür. Liste satırında da aynı.
+- **Dosya:** `support/aile/index.html`, önbellek `aile-shell-v40`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`.
+- **Doğrulama:** İki test OK. Canlı `/aile/sw.js` `aile-shell-v40`; sayfada `.cell.hosp` ve `hospitalOn`.
+- **Canlı:** OK. PR #173 merge `24a47378`, deploy `46609607231`.
+- **Koruma:** İkinci cumartesi 09:00–14:00, salı hastane saati, diş cumartesisi, kayıtlı tatiller ve resmi gün sorusu aynı. Aile cron çağrılmaz.
+
 ### 2026-12-01 — Altunizade ikinci cumartesi 09:00–14:00
 
 - **Saat:** Acıbadem Altunizade ayın 2. cumartesisi 09:00–14:00. Kayıtlı 10:00–16:00 cumartesi hastane vardiyası buna çevrilir. Salı saati ve diğer kliniklerin cumartesisi durur.
