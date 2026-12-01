@@ -30,6 +30,15 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-01 — Logbook: observer uçuşu ve PIC adı
+
+- **Observer:** Raporda observer / safety pilot olan uçuş düşmez. PIC süresi yazılmaz; blok co-pilot sütununda, not Safety pilot. First officer akışı aynı.
+- **PIC adı:** Sütunda verilen adların baş harfi ve tam soyad. Hücre başlığı tam adı gösterir.
+- **Dosya:** `support/logbook/` v1.5.8; `scripts/test-gani-logbook-sync.mjs`.
+- **Doğrulama:** `node scripts/test-gani-logbook-sync.mjs` OK. Canlı `/logbook/` v1.5.8, `picname` ve Safety pilot seçeneği.
+- **Canlı:** OK. PR #165 merge `9d123ee1`, deploy `46601417346`.
+- **Koruma:** Bu uçuşlar kayıtta olmadığı için sonraki Senkron et onları yeniden okur. Sayfa ve defter kapatma aynı.
+
 ### 2026-11-26 — PR #164 auth-security catchup (main merge + build 60)
 
 - **Branch:** `codex/auth-security-catchup-20261126` ← merge main (`581eb65` free-access ui=65) + catchup + build **60**.
