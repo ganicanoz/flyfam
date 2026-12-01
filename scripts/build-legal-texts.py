@@ -3,8 +3,8 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DOC_VERSION = "2026-05-v5"
-EFFECTIVE_DATE = "19 Mayıs 2026 / 19 May 2026"
+DOC_VERSION = "2026-10-v6"
+EFFECTIVE_DATE = "31 Ekim 2026 / 31 October 2026"
 
 PRIVACY_NOTICE_TR = r"""FLYFAM KVKK AYDINLATMA METNİ
 Sürüm: """ + DOC_VERSION + r""" | Yürürlük: """ + EFFECTIVE_DATE + r"""
@@ -12,8 +12,8 @@ Sürüm: """ + DOC_VERSION + r""" | Yürürlük: """ + EFFECTIVE_DATE + r"""
 ÖNEMLİ UYARI: Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) kapsamında bilgilendirme amacıyla hazırlanmıştır. FlyFam bir bilgilendirme ve aile bağlantısı yazılımıdır; havacılık otoritesi, işveren, havayolu veya resmi uçuş bilgi kaynağı değildir.
 
 1. VERİ SORUMLUSU VE İLETİŞİM
-1.1. Kişisel verileriniz; FlyFam mobil uygulaması, ilişkili web/arayüzler ve destek kanalları kapsamında veri sorumlusu sıfatıyla FlyFam (“Veri Sorumlusu”, “biz”, “tarafımız”) tarafından işlenmektedir.
-1.2. İletişim: Uygulama içi destek, kayıtlı e-posta adresiniz ve FlyFam tarafından duyurulan resmi destek kanalları üzerinden bize ulaşabilirsiniz.
+1.1. Kişisel verileriniz; FlyFam mobil uygulaması, ilişkili web/arayüzler ve destek kanalları kapsamında veri sorumlusu sıfatıyla, FlyFam hizmetinin sahibi ve işletmecisi Mertcan Öz (“Veri Sorumlusu”, “biz”, “tarafımız”) tarafından işlenmektedir.
+1.2. İletişim ve KVKK başvuruları: flyfamapp@gmail.com ve uygulama içi destek kanalları. Başvurunuzda talebinizi ve kimliğinizi doğrulamaya yetecek bilgileri belirtmeniz istenebilir.
 1.3. KVKK kapsamındaki talepleriniz için kimlik doğrulaması talep edilebilir; talebin niteliğine göre ek bilgi/belge istenebilir.
 
 2. TANIMLAR
@@ -25,11 +25,11 @@ Sürüm: """ + DOC_VERSION + r""" | Yürürlük: """ + EFFECTIVE_DATE + r"""
 2.6. “Üçüncü Taraf Uçuş Verisi”: FR24, AirLabs, AeroDataBox ve benzeri API/sağlayıcılardan alınan; gecikmeli, eksik veya hatalı olabilecek uçuş bilgisi.
 
 3. İŞLENEN KİŞİSEL VERİ KATEGORİLERİ
-3.1. Kimlik ve iletişim: Ad-soyad, e-posta adresi, (varsa) telefon.
+3.1. Kimlik ve iletişim: Ad-soyad ve e-posta adresi. FlyFam hesap açılışında telefon numarası istemez.
 3.2. Hesap ve kimlik doğrulama: Kullanıcı kimliği, rol (crew/family), oturum/erişim kayıtları, şifre özetleri (şifrenin kendisi değil; kimlik doğrulama altyapısı tarafından işlenir).
 3.3. Profil ve tercihler: Havayolu/şirket bilgisi, dil, saat dilimi, bildirim tercihleri, abonelik/plan durumu.
 3.4. Uçuş ve operasyonel gösterim verileri: Uçuş numarası, tarih/saat, kalkış/varış, durum fazı, gecikme, rota, kuyruk/tescil (varsa), bağlantı/aile onay durumu.
-3.5. Kullanıcı içeriği: PDF roster içe aktarımları, manuel girişler, paylaşılan notlar, profil fotoğrafı/görsel.
+3.5. Kullanıcı içeriği: PDF roster içe aktarımları, manuel girişler, paylaşılan notlar ve kullanıcının isteğine bağlı profil fotoğrafı. Video içeriği toplanmaz.
 3.6. Teknik ve güvenlik verileri: Cihaz bildirim tokeni (push), IP/oturum günlükleri, hata/çökme kayıtları, performans günlükleri, kötüye kullanım önleme kayıtları.
 3.7. Ödeme/abonelik (varsa): Mağaza (App Store/Google Play) işlem referansları; kart bilgileri doğrudan FlyFam tarafından işlenmez; mağaza sağlayıcısı kuralları geçerlidir.
 3.8. Onay ve uyum kayıtları: KVKK/kullanım onayı zamanı, politika sürümü, dil, kaynak (signup/reconsent), kabul/ret durumu.
@@ -127,13 +127,13 @@ Version: """ + DOC_VERSION + r""" | Effective: """ + EFFECTIVE_DATE + r"""
 IMPORTANT: FlyFam is an information and family-connection software tool. It is not an aviation authority, employer, airline, or official flight information source.
 
 1. DATA CONTROLLER AND CONTACT
-Personal data is processed by FlyFam (“we”, “us”) as data controller for the FlyFam mobile app and related services. Contact us via in-app support and official FlyFam support channels. Identity verification may be required for privacy requests.
+Personal data is processed by Mertcan Öz, the owner and operator of the FlyFam service (“FlyFam”, “we”, “us”), as data controller for the FlyFam mobile app and related services. Privacy requests may be sent to flyfamapp@gmail.com or through in-app support. Identity verification may be required.
 
 2. DEFINITIONS
 “App”, “User”, “Crew Member”, “Family Member”, “User Content”, and “Third-Party Flight Data” have the meanings stated in the Turkish KVKK notice (Third-Party Flight Data may be delayed, incomplete, or inaccurate).
 
 3. DATA CATEGORIES PROCESSED
-Identity/contact; account/authentication; profile/preferences; flight and connection data; user content (rosters, PDFs, photos); technical/security logs; push tokens; subscription/store references (payments processed by app stores, not directly by FlyFam); consent/compliance records.
+Name and email address; account/authentication; profile/preferences; flight and connection data; user content (rosters, PDFs and an optional profile photo); technical/security logs; push tokens; subscription/store references (payments processed by app stores, not directly by FlyFam); consent/compliance records. FlyFam does not request a phone number during account creation and does not collect video content.
 
 4. COLLECTION METHODS
 Automatic (usage, APIs, logs), manual (forms, uploads), and from third parties (flight APIs, auth/email providers, app stores).
@@ -187,7 +187,7 @@ Sürüm: """ + DOC_VERSION + r""" | Yürürlük: """ + EFFECTIVE_DATE + r"""
 
 1. TARAFLAR VE SÖZLEŞMENİN KONUSU
 1.1. İşbu Kullanım Koşulları ve Sorumluluk Reddi (“Sözleşme”), FlyFam mobil uygulaması ve ilişkili hizmetlerin (“Hizmet”) kullanımına ilişkin hak ve yükümlülükleri düzenler.
-1.2. Hizmeti sunan taraf: FlyFam (“Hizmet Sağlayıcı”, “biz”). Kullanıcı: Uygulamayı kullanan gerçek kişi (“siz”, “Kullanıcı”).
+1.2. Hizmeti sunan taraf: FlyFam hizmetinin sahibi ve işletmecisi Mertcan Öz (“FlyFam”, “Hizmet Sağlayıcı”, “biz”). Kullanıcı: Uygulamayı kullanan gerçek kişi (“siz”, “Kullanıcı”). İletişim: flyfamapp@gmail.com.
 
 2. HİZMETİN NİTELİĞİ VE KAPSAM DIŞI
 2.1. FlyFam; uçuş bilgilerinin görüntülenmesi, roster yönetimi, aile bağlantısı ve bilgilendirme bildirimleri sunan bir yazılım aracıdır.
@@ -229,7 +229,7 @@ Sürüm: """ + DOC_VERSION + r""" | Yürürlük: """ + EFFECTIVE_DATE + r"""
 9.2. Hizmeti yürürlükteki hukuka, üçüncü kişi haklarına ve havacılık/emniyet kurallarına aykırı şekilde kullanamazsınız.
 
 10. FİKRİ MÜLKİYET
-10.1. Uygulama, marka, arayüz, yazılım ve dokümantasyon FlyFam veya lisans verenlerine aittir. İzinsiz kopyalama, dağıtım veya ticari kullanım yasaktır.
+10.1. Uygulama, marka, arayüz, yazılım ve dokümantasyon üzerindeki haklar Mertcan Öz’e veya ilgili lisans verenlere aittir. İzinsiz kopyalama, dağıtım veya ticari kullanım yasaktır.
 
 11. HESABIN ASKIYA ALINMASI VE SONLANDIRILMASI
 11.1. Sözleşme ihlali, güvenlik riski, yasal zorunluluk, ödeme/mağaza ihlali veya kötüye kullanım halinde hesabı önceden bildirimli veya bildirimsiz askıya alabilir veya sonlandırabiliriz.
@@ -289,7 +289,7 @@ Version: """ + DOC_VERSION + r""" | Effective: """ + EFFECTIVE_DATE + r"""
 IMPORTANT: BY DOWNLOADING, ACCESSING, REGISTERING, OR USING THE APP YOU AGREE TO ALL TERMS BELOW. IF YOU DO NOT AGREE, DO NOT USE THE APP.
 
 1. PARTIES AND SCOPE
-FlyFam provides software for displaying flight information, roster management, family connections, and notifications. FlyFam is not an airline, employer, authority, travel agent, insurer, or emergency service.
+The FlyFam service is owned and operated by Mertcan Öz (“FlyFam”, “we”, “us”). Contact: flyfamapp@gmail.com. FlyFam provides software for displaying flight information, roster management, family connections, and notifications. FlyFam is not an airline, employer, authority, travel agent, insurer, or emergency service.
 
 2. NO OPERATIONAL / SAFETY RELIANCE
 All flight data may come from third parties (e.g. FR24, AirLabs, AeroDataBox) and may be delayed, incomplete, wrong, or withdrawn. NO WARRANTY OF ACCURACY OR TIMELINESS. DO NOT USE AS SOLE BASIS FOR OPERATIONAL, SAFETY-CRITICAL, MEDICAL, LEGAL, FINANCIAL, OR OFFICIAL DECISIONS. Always rely on airline/airport/official sources.
@@ -313,7 +313,7 @@ Paid plans subject to App Store/Google Play rules; billing/refunds via store pol
 No reverse engineering, scraping, abuse, unauthorized access, fraud, malware, or unlawful use.
 
 9. INTELLECTUAL PROPERTY
-App/brand/software owned by FlyFam or licensors. No unauthorized copying or commercial exploitation.
+Rights in the app, brand and software are owned by Mertcan Öz or the applicable licensors. No unauthorized copying or commercial exploitation.
 
 10. SUSPENSION / TERMINATION
 We may suspend/terminate for breach, risk, law, abuse, with or without notice. Legal retention may continue.
@@ -379,6 +379,7 @@ When refining with Abacus AI or other tools, keep section headers intact.
 // Human-readable export: docs/FLYFAM_LEGAL_TEXTS_FULL.txt
 
 export const LEGAL_TEXT_VERSION = "{DOC_VERSION}";
+export const LEGAL_TEXT_EFFECTIVE = "{EFFECTIVE_DATE}";
 
 export const PRIVACY_NOTICE_TR = `{escape_ts(PRIVACY_NOTICE_TR)}`;
 
