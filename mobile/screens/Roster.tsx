@@ -1175,6 +1175,56 @@ async function fetchFlightIdsForCrew(
   return { ids: ((flights ?? []) as { id: string }[]).map((f) => f.id), networkFailed: false };
 }
 
+/**
+ * Canlı pencere (7 gün) dışındaki SIM / görev satırları. Yeni içe aktarılan
+ * geçmiş simülatör (ör. 6–7 Kasım) arşive düşmeden takvimde kalsın.
+ * Uçuş satırları bu geniş pencereden alınmaz.
+ */
+async function fetchCrewPastDutyIds(
+  supabaseClient: SupabaseClient,
+  crewId: string,
+  minFlightDate: string,
+  beforeDate: string,
+): Promise<{ ids: string[]; networkFailed: boolean }> {
+  const { data: fcData, error: fcErr } = await supabaseClient
+    .from('flight_crew')
+    .select('flight_id')
+    .eq('crew_id', crewId);
+  if (fcErr && looksLikeNetworkFailure(fcErr.message)) {
+    return { ids: [], networkFailed: true };
+  }
+  const memberIds = [...new Set((fcData ?? []).map((r: { flight_id: string }) => r.flight_id))];
+  const { data: legacyRows, error: legacyErr } = await supabaseClient
+    .from('flights')
+    .select('id')
+    .eq('crew_id', crewId)
+    .gte('flight_date', minFlightDate)
+    .lt('flight_date', beforeDate)
+    .in('roster_entry_kind', ['sim', 'duty_off']);
+  if (legacyErr && looksLikeNetworkFailure(legacyErr.message) && memberIds.length === 0) {
+    return { ids: [], networkFailed: true };
+  }
+  const legacyIds = legacyErr ? [] : ((legacyRows ?? []) as { id: string }[]).map((r) => r.id);
+  const out = new Set<string>(legacyIds);
+  const chunk = 150;
+  for (let i = 0; i < memberIds.length; i += chunk) {
+    const slice = memberIds.slice(i, i + chunk);
+    const { data, error } = await supabaseClient
+      .from('flights')
+      .select('id')
+      .in('id', slice)
+      .gte('flight_date', minFlightDate)
+      .lt('flight_date', beforeDate)
+      .in('roster_entry_kind', ['sim', 'duty_off']);
+    if (error) {
+      if (looksLikeNetworkFailure(error.message)) return { ids: [], networkFailed: true };
+      continue;
+    }
+    for (const row of (data ?? []) as { id: string }[]) out.add(row.id);
+  }
+  return { ids: [...out], networkFailed: false };
+}
+
 function mapArchiveSnapshotToFlight(row: {
   original_flight_id: string;
   flight_date?: string | null;
@@ -1317,8 +1367,15 @@ async function fetchCrewLiveRosterRows(
     liveMinDate,
   );
   if (networkFailed) return { rows: [], networkFailed: true };
-  if (flightIds.length === 0) return { rows: [], networkFailed: false };
-  const { data, error } = await fetchCrewRosterFlightsByIds(supabaseClient, flightIds);
+  const dutyFloor = getLocalDateStringPlusDays(-CALENDAR_RANGE_DAYS_BACK);
+  let dutyIds: string[] = [];
+  if (dutyFloor < liveMinDate) {
+    const duty = await fetchCrewPastDutyIds(supabaseClient, crewId, dutyFloor, liveMinDate);
+    if (!duty.networkFailed) dutyIds = duty.ids;
+  }
+  const allIds = [...new Set([...flightIds, ...dutyIds])];
+  if (allIds.length === 0) return { rows: [], networkFailed: false };
+  const { data, error } = await fetchCrewRosterFlightsByIds(supabaseClient, allIds);
   if (error) {
     return {
       rows: [],
