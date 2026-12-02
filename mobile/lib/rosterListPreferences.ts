@@ -2,6 +2,7 @@
  * Profil: roster liste / takvim görünüm tercihleri.
  * Yeni kodlar: ROSTER_TRAINING_FLIGHT_PREFIXES ve categorizeRosterListRow güncellenir.
  */
+import { isSimulatorOccupationCode } from '../../supabase/functions/_shared/roster-pdf/simulatorDuty';
 
 export type RosterListShowPrefs = {
   /** true → yalnızca uçuş görevleri (liste + takvim). */
@@ -95,7 +96,7 @@ type FlightLike = {
 
 export function flightNumberLooksLikeTraining(flightNumber: string): boolean {
   const u = flightNumber.replace(/\s/g, '').toUpperCase();
-  if (u.includes('SIM') || u.includes('IPT') || u.startsWith('CPI')) return false;
+  if (isSimulatorOccupationCode(u)) return false;
   if (u.includes('YERDR')) return true;
   if (u === 'SNV' || u === 'RTC' || /^RTC\d+$/.test(u)) return true;
   return ROSTER_TRAINING_FLIGHT_PREFIXES.some((p) => u === p || u.startsWith(p));
@@ -104,7 +105,7 @@ export function flightNumberLooksLikeTraining(flightNumber: string): boolean {
 /** Uçuş segmenti her zaman flight; filtre dışı. Off-day kodları (MSF vb.) kind flight yazılmış olsa bile off. */
 export function categorizeRosterListRow(f: FlightLike): RosterListRowCategory {
   const fn = (f.flight_number || '').replace(/\s/g, '').toUpperCase();
-  if (fn.includes('SIM') || fn.includes('IPT') || fn.startsWith('CPI')) return 'simulator';
+  if (isSimulatorOccupationCode(fn)) return 'simulator';
   if (flightNumberLooksLikeTraining(f.flight_number)) return 'training';
   // BDF/SOF/FOF/MSF/izin… — isOffDayOccupationCode ile aynı küme (elle liste şişmesin).
   if (
