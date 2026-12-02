@@ -216,13 +216,17 @@ function isSimCalendarEntry(f: {
   roster_entry_kind?: string | null;
   flight_number?: string | null;
   duty_occupation_code?: string | null;
+  roster_detail?: string | null;
 }): boolean {
   const blockCode = (f.flight_number || '').trim().toUpperCase();
   const occCode = (f.duty_occupation_code || '').trim().toUpperCase();
+  const detail = (f.roster_detail || '').trim().toUpperCase();
   return (
     f.roster_entry_kind === 'sim' ||
     isSimulatorOccupationCode(blockCode) ||
-    isSimulatorOccupationCode(occCode)
+    isSimulatorOccupationCode(occCode) ||
+    // duty_occupation_code DB’de yok; arşiv/snapshot’ta bazen yalnız detail’de kalır.
+    isSimulatorOccupationCode(detail)
   );
 }
 
@@ -230,6 +234,7 @@ function calendarDayKindForEntry(f: {
   roster_entry_kind?: string | null;
   flight_number?: string | null;
   duty_occupation_code?: string | null;
+  roster_detail?: string | null;
   id?: string | null;
 }): CalendarDayKind {
   const blockCode = (f.flight_number || '').trim().toUpperCase();
@@ -2694,7 +2699,9 @@ export default function Roster({
     if (kept.length > 0 || flightsRef.current.length === 0) {
       setFlights(kept);
     }
-    if (kept.length > 0) persistRosterCache(kept as Flight[]);
+    if (kept.length > 0 && archiveHydratedAtMsRef.current > 0) {
+      persistRosterCache(kept as Flight[]);
+    }
   }, [
     isCrew,
     crewProfile?.id,
@@ -2779,7 +2786,11 @@ export default function Roster({
     setRosterLastSyncedAt();
     setRosterOffline(false);
     setSyncError(false);
-    persistRosterCache(kept as Flight[]);
+    // Arşiv hydrate olmadan diske yazma: geçmiş SIM/uçuş kartları silinir → takvim
+    // eski `flight` persist’e düşüp kırmızı (veya boş) kalır, mavi sim kaybolur.
+    if (archiveHydratedAtMsRef.current > 0) {
+      persistRosterCache(kept as Flight[]);
+    }
   }, [
     isCrew,
     crewProfile?.id,
@@ -3642,11 +3653,11 @@ export default function Roster({
     ])
   );
 
-  /** Takvim nokta/yatı için slim arşiv — Geçmişi Göster beklemeden her zaman yükle. */
+  /** Takvim nokta/yatı için slim arşiv — Geçmişi Göster beklemeden / ay değişince yükle. */
   useEffect(() => {
     if (!isCrew || !crewProfile?.id) return;
     void ensureArchivedRosterLoaded();
-  }, [isCrew, crewProfile?.id, ensureArchivedRosterLoaded]);
+  }, [isCrew, crewProfile?.id, calendarMonth, ensureArchivedRosterLoaded]);
 
   /** Crew / peer değişince arşiv belleğini sıfırla. */
   useEffect(() => {
@@ -5313,6 +5324,8 @@ export default function Roster({
   /** Hibrit takvim: nokta (uçuş kırmızı / sim mavi) + çizgi (yatı / nöbet / off). SIM’de çizgi yok. */
   const calendarMarkSets = useMemo(() => {
     const flightCount = new Map<string, number>();
+    /** Satırdan gelen uçuş sayısı (persist sentetik kırmızı hariç) — sim ile çakışmada öncelik. */
+    const rowFlightCount = new Map<string, number>();
     const sim = new Set<string>();
     const standby = new Set<string>();
     const dutyOff = new Set<string>();
@@ -5326,7 +5339,9 @@ export default function Roster({
         continue;
       }
       if (kind === 'flight') {
-        flightCount.set(ymd, (flightCount.get(ymd) ?? 0) + 1);
+        const n = (flightCount.get(ymd) ?? 0) + 1;
+        flightCount.set(ymd, n);
+        rowFlightCount.set(ymd, n);
       } else if (!flightsOnly && kind === 'standby') {
         standby.add(ymd);
       } else if (!flightsOnly && kind === 'duty_off') {
@@ -5339,6 +5354,7 @@ export default function Roster({
         if (!flightsOnly) sim.add(ymd);
         continue;
       }
+      // Eski build’ler SIM gününü `flight` yazdı. Satır hâlâ sim ise mavi; yoksa kırmızı fallback.
       if (kind === 'flight' && !flightCount.has(ymd) && !sim.has(ymd)) flightCount.set(ymd, 1);
       // Uçuşa/sim’e dönmüş günlerde turuncu kalmasın; yalnız uçuşsuz nöbet geçmişi.
       if (!flightsOnly && kind === 'standby' && !flightCount.has(ymd) && !sim.has(ymd)) {
@@ -5362,7 +5378,7 @@ export default function Roster({
     for (const ymd of [...dutyOff]) {
       if ((flightCount.get(ymd) ?? 0) > 0 || sim.has(ymd)) dutyOff.delete(ymd);
     }
-    return { flightCount, sim, standby, dutyOff };
+    return { flightCount, rowFlightCount, sim, standby, dutyOff };
   }, [
     flights,
     listGroupDate,
@@ -5410,6 +5426,11 @@ export default function Roster({
         const ymd = listGroupDate(f);
         const kind = calendarDayKindForEntry(f);
         if (kind === 'empty') continue;
+        // SIM satırı varken eski `flight` damgasını zorla yükselt (geçmiş mavi nokta).
+        if (kind === 'sim') {
+          next[ymd] = 'sim';
+          continue;
+        }
         next[ymd] = mergeCalendarDayKind(next[ymd], kind);
       }
       for (const ymd of Object.keys(next)) {
@@ -5644,8 +5665,12 @@ export default function Roster({
         const dimOutOfRange = !inRange && kind === 'empty';
         const focusYm = selectedDate.slice(0, 7);
         const dimOtherMonth = calendarEffectiveExpanded && cell.ymd.slice(0, 7) !== focusYm;
+        const rowFlightN = calendarMarkSets.rowFlightCount.get(cell.ymd) ?? 0;
         const flightN = calendarMarkSets.flightCount.get(cell.ymd) ?? 0;
         const hasSim = calendarMarkSets.sim.has(cell.ymd);
+        // Gerçek uçuş satırı yoksa sim mavi; yalnız eski persist `flight` ise kırmızı.
+        const showSimDot = hasSim && rowFlightN === 0;
+        const showFlightDot = rowFlightN > 0 || (flightN > 0 && !hasSim);
         const hasLayover = calendarLayoverDateSet.has(cell.ymd);
         const hasStandby = calendarMarkSets.standby.has(cell.ymd);
         const hasOff =
@@ -5729,9 +5754,9 @@ export default function Roster({
                 (isSelected ? `${t('roster.selectedDay')}, ` : '') +
                 (hasLayover
                   ? t('roster.dayLayover')
-                  : flightN > 0
+                  : showFlightDot
                     ? t('roster.dayHasFlights')
-                    : hasSim
+                    : showSimDot
                       ? t('roster.dayHasFlights')
                       : hasStandby
                         ? t('roster.dayStandby')
@@ -5780,11 +5805,11 @@ export default function Roster({
               ) : null}
               <View style={styles.calendarMarkers}>
                 <View style={styles.calendarDotsRow}>
-                  {flightN <= 0 && !hasSim && !isSharedOff ? (
+                  {!showFlightDot && !showSimDot && !isSharedOff ? (
                     <View style={{ height: CALENDAR_DOT_SIZE }} />
                   ) : (
                     <>
-                      {flightN > 0 ? (
+                      {showFlightDot ? (
                         <View
                           style={{
                             width: CALENDAR_DOT_SIZE,
@@ -5794,12 +5819,13 @@ export default function Roster({
                             marginHorizontal: 1,
                           }}
                         />
-                      ) : hasSim ? (
+                      ) : showSimDot ? (
                         <View
                           style={{
                             width: CALENDAR_DOT_SIZE,
                             height: CALENDAR_DOT_SIZE,
                             borderRadius: CALENDAR_DOT_SIZE / 2,
+                            // SIM/IPT: yalnız mavi nokta (kırmızı uçuş noktası / off çizgisi yok).
                             backgroundColor: cal.simDot,
                             marginHorizontal: 1,
                           }}
