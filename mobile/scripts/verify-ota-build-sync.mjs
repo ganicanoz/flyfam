@@ -27,8 +27,20 @@ const repoRoot = resolve(mobileRoot, '..');
 const requireCleanMain = process.argv.includes('--require-clean-main');
 const isEasWorker = process.env.EAS_BUILD === 'true';
 
+/**
+ * Nested `eas update:list` / `expo config` re-evaluates app.config.js with
+ * APP_ENV=production still set → would re-enter this script forever (local hang
+ * before upload). Child CLIs must skip the app.config gate.
+ */
+const childEnv = { ...process.env, FLYFAM_SKIP_OTA_SYNC: '1' };
+
 function run(cmd, args, cwd = repoRoot) {
-  const r = spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+  const r = spawnSync(cmd, args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+    env: childEnv,
+  });
   if (r.status !== 0) {
     const err = (r.stderr || r.stdout || '').trim();
     throw new Error(`${cmd} ${args.join(' ')} failed: ${err || r.status}`);
@@ -37,7 +49,12 @@ function run(cmd, args, cwd = repoRoot) {
 }
 
 function runAllowFail(cmd, args, cwd = repoRoot) {
-  return spawnSync(cmd, args, { cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+  return spawnSync(cmd, args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+    env: childEnv,
+  });
 }
 
 function normalizeSha(raw) {
