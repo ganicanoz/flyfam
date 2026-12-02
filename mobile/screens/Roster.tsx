@@ -240,7 +240,7 @@ function calendarDayKindForEntry(f: {
   const blockCode = (f.flight_number || '').trim().toUpperCase();
   const occCode = (f.duty_occupation_code || '').trim().toUpperCase();
   if (isLayoverPlaceholder(f) || blockCode === LAYOVER_PLACEHOLDER_FN) return 'layover';
-  // SIM / IPT / CPI: off veya kırmızı uçuş noktası değil — yalnız mavi nokta (kalıcı kind=sim).
+  // SIM / IPT / CPI / SMA: off değil, mavi nokta (kalıcı kind=sim).
   if (isSimCalendarEntry(f)) return 'sim';
   // Evden görev (COTD): turuncu çizgi — kırmızı uçuş noktası yok.
   if (isHomeDutyOccupationCode(blockCode) || isHomeDutyOccupationCode(occCode)) {
@@ -5725,8 +5725,9 @@ export default function Roster({
         const rowFlightN = calendarMarkSets.rowFlightCount.get(cell.ymd) ?? 0;
         const flightN = calendarMarkSets.flightCount.get(cell.ymd) ?? 0;
         const hasSim = calendarMarkSets.sim.has(cell.ymd);
-        // Gerçek uçuş satırı yoksa sim mavi; yalnız eski persist `flight` ise kırmızı.
-        const showSimDot = hasSim && rowFlightN === 0;
+        // Simülatör görev kodu (SIM/IPT/CPI/SMA) her zaman mavi nokta.
+        // Aynı günde gerçek uçuş varsa kırmızı da durur. Eski persist `flight` tek başına kırmızı.
+        const showSimDot = hasSim;
         const showFlightDot = rowFlightN > 0 || (flightN > 0 && !hasSim);
         const hasLayover = calendarLayoverDateSet.has(cell.ymd);
         const hasStandby = calendarMarkSets.standby.has(cell.ymd);
@@ -5876,13 +5877,13 @@ export default function Roster({
                             marginHorizontal: 1,
                           }}
                         />
-                      ) : showSimDot ? (
+                      ) : null}
+                      {showSimDot ? (
                         <View
                           style={{
                             width: CALENDAR_DOT_SIZE,
                             height: CALENDAR_DOT_SIZE,
                             borderRadius: CALENDAR_DOT_SIZE / 2,
-                            // SIM/IPT: yalnız mavi nokta (kırmızı uçuş noktası / off çizgisi yok).
                             backgroundColor: cal.simDot,
                             marginHorizontal: 1,
                           }}

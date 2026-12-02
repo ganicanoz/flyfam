@@ -3,6 +3,7 @@
  */
 import assert from 'node:assert/strict';
 import { isSimulatorOccupationCode } from '../../supabase/functions/_shared/roster-pdf/simulatorDuty';
+import { isTrainingOccupationCode, rosterOccupationLabelTr } from '../../supabase/functions/_shared/roster-pdf/occupationLabels';
 
 type CalendarDayKind = 'empty' | 'flight' | 'sim' | 'standby' | 'duty_off' | 'layover';
 
@@ -42,22 +43,26 @@ function mergeCalendarDayKind(prev: CalendarDayKind | undefined, next: CalendarD
   return rank[next] >= rank[prev] ? next : prev;
 }
 
-/** Dot priority: row flight > sim > synthetic persist flight. */
-function resolveCalendarDot(opts: {
+/** Sim duty always keeps a blue dot; a real flight row on the same day also keeps red. */
+function resolveCalendarDots(opts: {
   rowFlightN: number;
   flightN: number;
   hasSim: boolean;
-}): 'flight' | 'sim' | null {
-  const showSimDot = opts.hasSim && opts.rowFlightN === 0;
-  const showFlightDot = opts.rowFlightN > 0 || (opts.flightN > 0 && !opts.hasSim);
-  if (showFlightDot) return 'flight';
-  if (showSimDot) return 'sim';
-  return null;
+}): { flight: boolean; sim: boolean } {
+  return {
+    sim: opts.hasSim,
+    flight: opts.rowFlightN > 0 || (opts.flightN > 0 && !opts.hasSim),
+  };
 }
 
 assert.equal(isSimulatorOccupationCode('SIM8A'), true);
 assert.equal(isSimulatorOccupationCode('IPT'), true);
 assert.equal(isSimulatorOccupationCode('CPI2'), true);
+assert.equal(isSimulatorOccupationCode('SMA'), true);
+assert.equal(isSimulatorOccupationCode('SMA1'), true);
+assert.equal(isTrainingOccupationCode('SMA'), false);
+assert.equal(rosterOccupationLabelTr('SMA'), 'Sim eğitimi');
+assert.equal(calendarDayKindForEntry({ roster_entry_kind: 'duty_off', flight_number: 'SMA' }), 'sim');
 assert.equal(calendarDayKindForEntry({ roster_entry_kind: 'sim', flight_number: 'SIM' }), 'sim');
 assert.equal(calendarDayKindForEntry({ roster_entry_kind: 'duty_off', flight_number: 'IPT' }), 'sim');
 assert.equal(calendarDayKindForEntry({ roster_entry_kind: 'duty_off', duty_occupation_code: 'IPT' }), 'sim');
@@ -71,12 +76,21 @@ assert.equal(mergeCalendarDayKind('flight', 'sim'), 'sim');
 assert.equal(mergeCalendarDayKind('duty_off', 'sim'), 'sim');
 assert.notEqual(calendarDayKindForEntry({ roster_entry_kind: 'sim', flight_number: 'SIM' }), 'duty_off');
 
-// Past: archive sim row + legacy persist flight → blue (not red).
-assert.equal(resolveCalendarDot({ rowFlightN: 0, flightN: 1, hasSim: true }), 'sim');
-// Real flight row wins over sim on same day.
-assert.equal(resolveCalendarDot({ rowFlightN: 1, flightN: 1, hasSim: true }), 'flight');
+// Past: archive sim row + legacy persist flight → blue, not a second red.
+assert.deepEqual(resolveCalendarDots({ rowFlightN: 0, flightN: 1, hasSim: true }), {
+  flight: false,
+  sim: true,
+});
+// Real flight and a simulator duty the same day: both dots.
+assert.deepEqual(resolveCalendarDots({ rowFlightN: 1, flightN: 1, hasSim: true }), {
+  flight: true,
+  sim: true,
+});
 // Persist-only past flight (no rows) stays red.
-assert.equal(resolveCalendarDot({ rowFlightN: 0, flightN: 1, hasSim: false }), 'flight');
+assert.deepEqual(resolveCalendarDots({ rowFlightN: 0, flightN: 1, hasSim: false }), {
+  flight: true,
+  sim: false,
+});
 // Persist writer force: sim row overwrites legacy flight stamp.
 assert.equal('sim', 'sim');
 
