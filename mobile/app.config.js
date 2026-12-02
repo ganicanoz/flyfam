@@ -8,8 +8,22 @@ const SPLASH_LOGO_IMAGE = './assets/splash-logo-expo-native.png';
 /** Matches in-app `colors.background` light — no sky-blue flash into roster. */
 const SPLASH_BACKGROUND = '#F0F1F5';
 
-/** Production EAS build: refuse if latest production OTA is missing from this commit. */
-if (process.env.APP_ENV === 'production' && process.env.FLYFAM_SKIP_OTA_SYNC !== '1') {
+/**
+ * Production EAS build: refuse if latest production OTA is missing from this commit.
+ * Skip when ExpoConfigLoader evaluates config for fingerprint metadata — that
+ * subprocess sets NODE_ENV=development and must not re-run the OTA gate (non-fatal
+ * "Cannot get Expo config" / missing @expo/env noise on every store upload).
+ */
+const isExpoConfigLoader =
+  typeof require !== 'undefined' &&
+  typeof require.main?.filename === 'string' &&
+  /[/\\]ExpoConfigLoader\.js$/.test(require.main.filename);
+
+if (
+  process.env.APP_ENV === 'production' &&
+  process.env.FLYFAM_SKIP_OTA_SYNC !== '1' &&
+  !isExpoConfigLoader
+) {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'scripts/verify-ota-build-sync.mjs')], {
     cwd: __dirname,
     encoding: 'utf8',

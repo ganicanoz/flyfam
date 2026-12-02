@@ -39,3 +39,4 @@ Yerel kapı geçmeden production build başlatma. Worker’a güvenme.
 
 - `runtimeVersion`: sabit string `1.3.0` (fingerprint policy yok).
 - `FLYFAM_SKIP_OTA_SYNC=1` yalnız bilinçli acil bypass; varsayılan değil.
+- Fingerprint `ExpoConfigLoader` OTA kapısını çalıştırmaz (`app.config.js` skip); `@expo/env` doğrudan bağımlılık (hoist yoksa “Cannot get Expo config” uyarısı).
