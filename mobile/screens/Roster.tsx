@@ -205,11 +205,25 @@ function calendarDayMarksStorageKey(userKey: string): string {
 
 const LAYOVER_PLACEHOLDER_FN = 'LAYOVER';
 
-type CalendarDayKind = 'empty' | 'flight' | 'standby' | 'duty_off' | 'layover';
+type CalendarDayKind = 'empty' | 'flight' | 'sim' | 'standby' | 'duty_off' | 'layover';
 
 /** THY «Potansiyel Görev» — listede ve takvimde rezerv gibi. */
 function isCfrDutyCode(code: string | null | undefined): boolean {
   return (code || '').replace(/\s/g, '').toUpperCase() === 'CFR';
+}
+
+function isSimCalendarEntry(f: {
+  roster_entry_kind?: string | null;
+  flight_number?: string | null;
+  duty_occupation_code?: string | null;
+}): boolean {
+  const blockCode = (f.flight_number || '').trim().toUpperCase();
+  const occCode = (f.duty_occupation_code || '').trim().toUpperCase();
+  return (
+    f.roster_entry_kind === 'sim' ||
+    isSimulatorOccupationCode(blockCode) ||
+    isSimulatorOccupationCode(occCode)
+  );
 }
 
 function calendarDayKindForEntry(f: {
@@ -221,12 +235,8 @@ function calendarDayKindForEntry(f: {
   const blockCode = (f.flight_number || '').trim().toUpperCase();
   const occCode = (f.duty_occupation_code || '').trim().toUpperCase();
   if (isLayoverPlaceholder(f) || blockCode === LAYOVER_PLACEHOLDER_FN) return 'layover';
-  const isSim =
-    f.roster_entry_kind === 'sim' ||
-    isSimulatorOccupationCode(blockCode) ||
-    isSimulatorOccupationCode(occCode);
-  // Simülatör: boş gün (yeşil) değil — takvimde mavi nokta + mavi görev kartı.
-  if (isSim) return 'flight';
+  // SIM / IPT / CPI: off veya kırmızı uçuş noktası değil — yalnız mavi nokta (kalıcı kind=sim).
+  if (isSimCalendarEntry(f)) return 'sim';
   // Evden görev (COTD): turuncu çizgi — kırmızı uçuş noktası yok.
   if (isHomeDutyOccupationCode(blockCode) || isHomeDutyOccupationCode(occCode)) {
     return 'standby';
@@ -251,10 +261,12 @@ function calendarDayKindForEntry(f: {
   return 'flight';
 }
 
-/** Gün rengi önceliği: layover > uçuş > nöbet > izin/off > boş. */
+/** Gün rengi önceliği: layover > uçuş/sim > nöbet > izin/off > boş. */
 function mergeCalendarDayKind(prev: CalendarDayKind | undefined, next: CalendarDayKind): CalendarDayKind {
-  const rank = { empty: 0, duty_off: 1, standby: 2, flight: 3, layover: 4 } as const;
+  const rank = { empty: 0, duty_off: 1, standby: 2, flight: 3, sim: 3, layover: 4 } as const;
   if (!prev) return next;
+  // Aynı öncelikte sim kalıcı kalsın (geçmişte flight’a ezilmesin).
+  if (rank[next] === rank[prev] && prev === 'sim' && next === 'flight') return 'sim';
   return rank[next] >= rank[prev] ? next : prev;
 }
 
@@ -4329,13 +4341,7 @@ export default function Roster({
     let flights = 0;
     for (const f of displayFlights) {
       if (!listGroupDate(f).startsWith(ym)) continue;
-      const blockCode = (f.flight_number || '').trim().toUpperCase();
-      const occCode = (f.duty_occupation_code || '').trim().toUpperCase();
-      const isSimEntry =
-        f.roster_entry_kind === 'sim' ||
-        isSimulatorOccupationCode(blockCode) ||
-        isSimulatorOccupationCode(occCode);
-      if (isSimEntry) continue;
+      if (isSimCalendarEntry(f)) continue;
       if (calendarDayKindForEntry(f) === 'flight') flights += 1;
     }
     let layovers = 0;
@@ -5268,9 +5274,8 @@ export default function Roster({
     const map = new Map<string, CalendarDayKind>();
     const flightsOnly = rosterListPrefs.flights_only;
     // Liste filtresinden bağımsız varsayılan: takvim renkleri tüm roster satırlarından.
-    // flights_only açıkken yalnızca uçuş günleri.
+    // flights_only açıkken yalnızca uçuş günleri (SIM/IPT elenir).
     for (const f of flights) {
-      // sim → calendarDayKindForEntry flight (mavi nokta); «Yalnız uçuşlar»da elenir.
       if (flightsOnly && !rosterListRowVisible(f, rosterListPrefs)) continue;
       const dayKind = calendarDayKindForEntry(f);
       if (flightsOnly && dayKind !== 'flight') continue;
@@ -5286,13 +5291,13 @@ export default function Roster({
       if (!kind || kind === 'empty') continue;
       if (flightsOnly && kind !== 'flight') continue;
       if (ymd >= todayAnchor) {
-        // Bugün/gelecek: canlı veri öncelikli; kalıcı "uçuş" (görev tebliği) günü yükseltir.
-        if (kind === 'flight') {
-          map.set(ymd, mergeCalendarDayKind(map.get(ymd), 'flight'));
+        // Bugün/gelecek: canlı veri öncelikli; kalıcı uçuş/sim (görev tebliği) günü yükseltir.
+        if (kind === 'flight' || kind === 'sim') {
+          map.set(ymd, mergeCalendarDayKind(map.get(ymd), kind));
         }
         continue;
       }
-      // Geçmiş: listeden düşen günlerin rengini koru.
+      // Geçmiş: listeden düşen günlerin rengini koru (sim → mavi nokta kalır).
       map.set(ymd, mergeCalendarDayKind(map.get(ymd), kind));
     }
     return map;
@@ -5305,7 +5310,7 @@ export default function Roster({
     rosterListPrefs.flights_only,
   ]);
 
-  /** Hibrit takvim: nokta (uçuş/sim) + çizgi (yatı / nöbet / off). Uçuş olan günde nöbet çizgisi yok. */
+  /** Hibrit takvim: nokta (uçuş kırmızı / sim mavi) + çizgi (yatı / nöbet / off). SIM’de çizgi yok. */
   const calendarMarkSets = useMemo(() => {
     const flightCount = new Map<string, number>();
     const sim = new Set<string>();
@@ -5315,17 +5320,11 @@ export default function Roster({
     for (const f of flights) {
       if (flightsOnly && !rosterListRowVisible(f, rosterListPrefs)) continue;
       const ymd = listGroupDate(f);
-      const blockCode = (f.flight_number || '').trim().toUpperCase();
-      const occCode = (f.duty_occupation_code || '').trim().toUpperCase();
-      const isSimEntry =
-        f.roster_entry_kind === 'sim' ||
-        isSimulatorOccupationCode(blockCode) ||
-        isSimulatorOccupationCode(occCode);
-      if (isSimEntry) {
+      const kind = calendarDayKindForEntry(f);
+      if (kind === 'sim') {
         if (!flightsOnly) sim.add(ymd);
         continue;
       }
-      const kind = calendarDayKindForEntry(f);
       if (kind === 'flight') {
         flightCount.set(ymd, (flightCount.get(ymd) ?? 0) + 1);
       } else if (!flightsOnly && kind === 'standby') {
@@ -5336,12 +5335,18 @@ export default function Roster({
     }
     for (const [ymd, kind] of Object.entries(persistedDayKinds)) {
       if (ymd >= rosterTodayYmd) continue;
+      if (kind === 'sim') {
+        if (!flightsOnly) sim.add(ymd);
+        continue;
+      }
       if (kind === 'flight' && !flightCount.has(ymd) && !sim.has(ymd)) flightCount.set(ymd, 1);
-      // Uçuşa dönmüş günlerde turuncu kalmasın; yalnız uçuşsuz nöbet geçmişi.
+      // Uçuşa/sim’e dönmüş günlerde turuncu kalmasın; yalnız uçuşsuz nöbet geçmişi.
       if (!flightsOnly && kind === 'standby' && !flightCount.has(ymd) && !sim.has(ymd)) {
         standby.add(ymd);
       }
-      if (!flightsOnly && kind === 'duty_off') dutyOff.add(ymd);
+      if (!flightsOnly && kind === 'duty_off' && !sim.has(ymd) && !flightCount.has(ymd)) {
+        dutyOff.add(ymd);
+      }
     }
     // Birleşik boş span günleri (FOF+SOF+ROF…) yeşil çubukta eksiksiz birleşsin.
     if (!flightsOnly) {
@@ -5350,9 +5355,12 @@ export default function Roster({
         dutyOff.add(ymd);
       }
     }
-    // Aynı günde uçuş/sim varsa nöbet çizgisini bastır (görev tebliği sonrası).
+    // Aynı günde uçuş/sim varsa nöbet/off çizgisini bastır (görev tebliği sonrası).
     for (const ymd of [...standby]) {
       if ((flightCount.get(ymd) ?? 0) > 0 || sim.has(ymd)) standby.delete(ymd);
+    }
+    for (const ymd of [...dutyOff]) {
+      if ((flightCount.get(ymd) ?? 0) > 0 || sim.has(ymd)) dutyOff.delete(ymd);
     }
     return { flightCount, sim, standby, dutyOff };
   }, [
@@ -5376,7 +5384,9 @@ export default function Roster({
           const parsed = JSON.parse(raw) as Record<string, string>;
           const next: Record<string, CalendarDayKind> = {};
           for (const [ymd, kind] of Object.entries(parsed)) {
-            if (kind === 'flight' || kind === 'standby' || kind === 'duty_off') next[ymd] = kind;
+            if (kind === 'flight' || kind === 'sim' || kind === 'standby' || kind === 'duty_off') {
+              next[ymd] = kind;
+            }
           }
           setPersistedDayKinds(next);
         } catch {
@@ -5721,11 +5731,13 @@ export default function Roster({
                   ? t('roster.dayLayover')
                   : flightN > 0
                     ? t('roster.dayHasFlights')
-                    : hasStandby
-                      ? t('roster.dayStandby')
-                      : calendarMarkSets.dutyOff.has(cell.ymd)
-                        ? t('roster.dayOffDuty')
-                        : t('roster.dayEmpty'))
+                    : hasSim
+                      ? t('roster.dayHasFlights')
+                      : hasStandby
+                        ? t('roster.dayStandby')
+                        : calendarMarkSets.dutyOff.has(cell.ymd)
+                          ? t('roster.dayOffDuty')
+                          : t('roster.dayEmpty'))
               }
             >
               {dayStyle.showSelectRing ? (
@@ -6624,10 +6636,7 @@ export default function Roster({
             const status = getFlightStatus(item);
             const displayStatus = status;
             const blockCode = (item.flight_number || '').trim().toUpperCase();
-            const isSimBlock =
-              item.roster_entry_kind === 'sim' ||
-              isSimulatorOccupationCode(blockCode) ||
-              isSimulatorOccupationCode(item.duty_occupation_code);
+            const isSimBlock = isSimCalendarEntry(item);
             const isOffDayDutyCode = isOffDayOccupationCode(blockCode);
             const isAnnualLeaveCode = isAnnualLeaveOccupationCode(blockCode);
             const isUnpaidLeaveCode = isUnpaidLeaveOccupationCode(blockCode);
