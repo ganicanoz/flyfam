@@ -30,6 +30,15 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-03 — Offline kişi takvimi sekmesi (iOS OTA)
+
+- **Ne:** Onaylı kişi listesi hesaba özel diske yazılıyor. Ağ hatası listeyi silmiyor. Ön plana dönüş ve aktifken 30 saniyede bir yenileniyor. Çıkış önbelleği temizliyor; offline sahte SIGNED_OUT temizlemiyor.
+- **Kaynak:** PR #188 merge `dd7100c`, commit `a92d4a6`. Dosyalar: `mobile/App.tsx`, `mobile/contexts/SessionContext.tsx`, `mobile/lib/crewPeerDemo.ts`, `mobile/scripts/test-offline-peer-tabs.ts`.
+- **Doğrulama:** `test-offline-peer-tabs.ts` PASS; `test-persisted-auth-session.ts` PASS; `test-calendar-sim-marks.ts` PASS; `tsc --noEmit` PASS. Yeni native modül yok. `runtimeVersion` / Expo.plist `1.3.0`, `CURRENT_PROJECT_VERSION` 61.
+- **OTA:** yalnız iOS, `npm run ota:production`. Group `fe08d1ff-9759-4a6b-8f76-0f22d4452aec`, iOS update `01a23c53-8c84-7ee9-a116-6c70aaa637fb`, branch/channel `production`, runtime `1.3.0`, commit `dd7100c1f8`. Canlı iOS manifest aynı update ID. Android bundle yok. App Review yok.
+- **Açık:** Cihaz kabulü (online liste → uçak modu → tam kapat/aç → isimli sekme; internet dönüşünde restart’sız, en geç 30 sn). Aile cihaz testi ayrıca açık, tamamlandı sayılmaz.
+- **Koruma:** Başarılı boş sunucu yanıtı iptal edilmiş bağlantıyı düşürür. Gizlenen kişi gizli kalır. Sonraki store binary `dd7100c` veya sonrası.
+
 ### 2026-12-02 — Simülatör görev kodlarının hepsi mavi nokta
 
 - **Ne:** SMA («Sim eğitimi») yer dersi / kırmızı sayılmıyordu. `isSimulatorOccupationCode` artık SIM, IPT, CPI ve SMA. Aynı günde uçuş varsa kırmızı nokta durur, mavi nokta da kalır.
