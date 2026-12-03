@@ -70,6 +70,13 @@ run('node', [resolve(__dirname, 'verify-ota-build-sync.mjs'), '--require-clean-m
   cwd: mobileRoot,
 });
 
+// TestFlight crash evidence: an OTA without these settings failed before JS startup.
+// Validate the same EAS environment used below, not a developer's local .env.
+console.log('[ota] Validating public settings from EAS production…');
+run('npx', ['eas-cli', 'env:exec', 'production', 'node scripts/verify-ota-public-env.mjs', '--non-interactive'], {
+  stdio: 'inherit',
+});
+
 const headSha = run('git', ['rev-parse', 'HEAD'], { cwd: repoRoot }).trim();
 const publishMessage = `${message} [git:${headSha.slice(0, 10)}]`;
 console.log(`Publishing from ${headSha.slice(0, 10)} — next store build must include this commit.`);
@@ -106,14 +113,18 @@ try {
   console.warn('Could not list latest build (continuing):', e.message || e);
 }
 
-console.log('Publishing EAS Update to branch/channel production…');
+console.log('Publishing iOS EAS Update to production with the production environment…');
 run(
   'npx',
   [
     'eas-cli',
     'update',
-    '--branch',
+    '--channel',
     'production',
+    '--environment',
+    'production',
+    '--platform',
+    'ios',
     '--message',
     publishMessage,
     '--non-interactive',
