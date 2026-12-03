@@ -385,16 +385,17 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!session?.user?.id) return;
     let cancelled = false;
+    const userId = session.user.id;
     const runAssert = async () => {
-      const result = await assertActiveDevice();
+      // Initial launch and foreground must use the same registration gate.
+      if (!(await registerActiveDevice(userId)) || cancelled) return;
+      const result = await assertActiveDevice(userId);
       if (cancelled) return;
       if (!result.ok && result.code === 'other_device_active') {
         await kickForOtherDevice(() => signOutRef.current());
       }
     };
-    void registerActiveDevice().then(() => {
-      if (!cancelled) void runAssert();
-    });
+    void runAssert();
     const interval = setInterval(() => {
       void runAssert();
     }, 3 * 60 * 1000);
