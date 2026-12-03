@@ -15,6 +15,7 @@ import {
 } from '../constants/iapProducts';
 import { supabase } from './supabase';
 import { trackActivityEvent } from './userActivity';
+import { fetchStoreProductsWithRetry } from './storeProductRetry';
 
 export type TierStorePrices = {
   monthly: string;
@@ -84,13 +85,14 @@ async function reportStorePriceDiagnostic(diag: {
   storefront: string | null;
   currency: string | null;
   productsReturned: number;
+  missingProductIds: string[];
   sampleDisplayPrice: string | null;
 }): Promise<void> {
   try {
     const { data } = await supabase.auth.getSession();
     const uid = data.session?.user?.id;
     if (!uid) return;
-    const key = `flyfam_store_price_diag:${uid}:${diag.storefront ?? '-'}:${diag.currency ?? '-'}`;
+    const key = `flyfam_store_price_diag:${uid}:${diag.storefront ?? '-'}:${diag.currency ?? '-'}:${diag.missingProductIds.join(',')}`;
     const prev = Number((await AsyncStorage.getItem(key)) ?? 0);
     if (Number.isFinite(prev) && Date.now() - prev < STORE_PRICE_DIAG_THROTTLE_MS) return;
     await AsyncStorage.setItem(key, String(Date.now()));
@@ -105,6 +107,7 @@ async function reportStorePriceDiagnostic(diag: {
       store_storefront: diag.storefront,
       store_currency: diag.currency,
       store_products_returned: diag.productsReturned,
+      store_missing_product_ids: diag.missingProductIds,
       store_sample_display_price: diag.sampleDisplayPrice,
       device_region: deviceRegion,
       ota_update_id: Updates.updateId ?? null,
@@ -134,7 +137,9 @@ export async function fetchSubscriptionTierDisplayPrices(): Promise<Record<Packa
     }
 
     const skus = [...IAP_PRODUCTS.ios.subscriptions];
-    const products = await iap.fetchProducts({ skus, type: 'subs' });
+    const products = await fetchStoreProductsWithRetry(skus, async (requestedSkus) =>
+      iap.fetchProducts({ skus: requestedSkus, type: 'subs' }),
+    );
     const byId = new Map<string, {
       displayPrice: string;
       currency?: string | null;
@@ -150,7 +155,7 @@ export async function fetchSubscriptionTierDisplayPrices(): Promise<Record<Packa
       subscriptionOffers?: Array<{ type?: string | null; offerType?: string | null }> | null;
     }>) {
       const id = String(p.id ?? p.productId ?? '').trim();
-      const display = String(p.displayPrice ?? p.localizedPrice ?? '').trim();
+      const display = String(p.displayPrice || p.localizedPrice || '').trim();
       if (!id || !display) continue;
       const introOfferAvailable =
         !!String(p.introductoryPriceIOS ?? '').trim() ||
@@ -189,6 +194,7 @@ export async function fetchSubscriptionTierDisplayPrices(): Promise<Record<Packa
       storefront,
       currency: sample?.currency ?? null,
       productsReturned: byId.size,
+      missingProductIds: skus.filter(id => !byId.has(id)),
       sampleDisplayPrice: sample?.displayPrice ?? null,
     });
     return out;

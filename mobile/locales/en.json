@@ -786,6 +786,7 @@
     "selected": "Selected",
     "selectPlan": "Choose",
     "storePreparing": "Coming soon",
+    "storePriceUnavailable": "App Store price could not be loaded. Try again.",
     "selectPlanWithTrial": "Try 14 days free",
     "promoTrialHint": "One-time for your first subscription: 14 days free.",
     "noSubscription": "No plan yet",
