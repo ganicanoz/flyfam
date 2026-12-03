@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { validateOtaPublicEnv } from './verify-ota-public-env.mjs';
+
+const token = role => ['fixture', Buffer.from(JSON.stringify({ role })).toString('base64url'), 'fixture'].join('.');
+const good = { EXPO_PUBLIC_SUPABASE_URL: 'https://project.supabase.co', EXPO_PUBLIC_SUPABASE_ANON_KEY: token('anon') };
+assert.deepEqual(validateOtaPublicEnv(good), []);
+assert.deepEqual(validateOtaPublicEnv({ ...good, EXPO_PUBLIC_SUPABASE_ANON_KEY: 'sb_publishable_fixture' }), []);
+assert.equal(validateOtaPublicEnv({}).length, 2);
+assert.equal(validateOtaPublicEnv({ ...good, EXPO_PUBLIC_SUPABASE_URL: '' }).length, 1);
+assert.equal(validateOtaPublicEnv({ ...good, EXPO_PUBLIC_SUPABASE_ANON_KEY: '   ' }).length, 1);
+assert.equal(validateOtaPublicEnv({ ...good, EXPO_PUBLIC_SUPABASE_URL: 'http://project.supabase.co' }).length, 1);
+assert.equal(validateOtaPublicEnv({ ...good, EXPO_PUBLIC_SUPABASE_ANON_KEY: token('service_role') }).length, 1);
+assert.equal(validateOtaPublicEnv({ ...good, EXPO_PUBLIC_SUPABASE_ANON_KEY: 'sb_secret_fixture' }).length, 1);
+const script = new URL('./verify-ota-public-env.mjs', import.meta.url);
+const missing = spawnSync(process.execPath, [script.pathname], { env: {}, encoding: 'utf8' });
+assert.equal(missing.status, 1, 'missing production settings must stop publishing');
+const ready = spawnSync(process.execPath, [script.pathname], { env: good, encoding: 'utf8' });
+assert.equal(ready.status, 0);
+assert(!ready.stdout.includes(good.EXPO_PUBLIC_SUPABASE_URL));
+assert(!ready.stdout.includes(good.EXPO_PUBLIC_SUPABASE_ANON_KEY));
+console.log('PASS: missing/empty settings, HTTPS, public-key-only validation, CLI exit gate and no value disclosure');
