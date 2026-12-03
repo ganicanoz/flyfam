@@ -227,6 +227,17 @@ export default function Plans() {
               </TouchableOpacity>
             </View>
 
+            {Platform.OS === 'ios' && billing === 'monthly' && (
+              <View style={styles.trialNotice}>
+                <Text style={styles.trialNoticeTitle}>{t('plans.duoTrialNoticeTitle')}</Text>
+                <Text style={styles.trialNoticeBody}>
+                  {storePrices?.duo.monthlyAvailable && storePrices.duo.monthly !== '—'
+                    ? t('plans.duoTrialNoticePriced', { price: storePrices.duo.monthly })
+                    : t('plans.duoTrialNoticeUnpriced')}
+                </Text>
+              </View>
+            )}
+
             <View style={[styles.grid, { gap }]}>
               {SUBSCRIPTION_TIERS.map((tier) => {
                 const selected = isSubActive && currentCode === tier.code;
@@ -454,6 +465,17 @@ function createPlansStyles(themeMode: 'light' | 'dark') {
       color: colors.onPrimary,
       fontWeight: '700',
     },
+    trialNotice: {
+      backgroundColor: colors.surface,
+      borderColor: colors.primary,
+      borderWidth: 1,
+      borderRadius: 12,
+      padding: 14,
+      marginBottom: 12,
+      gap: 6,
+    },
+    trialNoticeTitle: { color: colors.primary, fontSize: 16, fontWeight: '800' },
+    trialNoticeBody: { color: colors.textSecondary, fontSize: 12, lineHeight: 18 },
     grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
