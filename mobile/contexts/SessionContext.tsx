@@ -15,6 +15,7 @@ import {
   saveSessionProfileCache,
 } from '@/lib/sessionProfileCache';
 import { clearRosterLocalCacheForUser } from '@/lib/rosterLocalCache';
+import { clearCrewPeerCacheForUser } from '@/lib/crewPeerDemo';
 import { clearRosterAccessCacheForUser } from '@/lib/rosterAccessCache';
 import { cancelStandbyDecisionReminders } from '@/lib/standbyDecisionReminders';
 import {
@@ -287,6 +288,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             }
           }
           intentionalSignOutRef.current = false;
+          if (profileRef.current?.id) void clearCrewPeerCacheForUser(profileRef.current.id);
           setSession(null);
           setProfile(null);
           setCrewProfile(null);
@@ -355,6 +357,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     const uid = session?.user?.id ?? profile?.id ?? null;
     intentionalSignOutRef.current = true;
+    if (uid) void clearCrewPeerCacheForUser(uid);
     resetActiveDeviceCache();
     try {
       await supabase.auth.signOut();
