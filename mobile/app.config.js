@@ -78,7 +78,7 @@ module.exports = {
       supportsTablet: false,
       bundleIdentifier: 'com.flyfamapp.mobile',
       /** Her App Store / TestFlight yüklemesinde bir öncekinden büyük olmalı (CFBundleVersion). */
-      buildNumber: '61',
+      buildNumber: '62',
       jsEngine: 'hermes',
       /** Auth HTTPS bridge — Apple Developer Associated Domains + AASA gerekir. */
       associatedDomains: ['applinks:app.flyfamapp.com'],
