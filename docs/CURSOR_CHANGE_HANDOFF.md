@@ -2540,3 +2540,8 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 - Preserved the current landed-notification freshness logic, admin push dry-run behavior and FLYCO/REC-YERDR/THY fixes during three-way merges.
 - Validation passed: strict mobile TypeScript, 14 regression scripts, and esbuild bundling of auth-link-handoff, verify-store-purchase, admin-dashboard and notify-family. The sanitizer JWT fixture carries a targeted gitleaks allow comment because its signature is synthetic.
 - The downloaded build 59 IPA has main app and both extensions at 1.3.0 (59), UIDeviceFamily [1], production OTA channel, runtime 1.3.0 and signed Associated Domains for app.flyfamapp.com. The next final binary must embed the current source after this security catch-up and current production OTA changes.
+
+
+### 3 Aralık — Eksik Çift Aylık ürün yanıtı (yayınlanmadı)
+
+Kullanıcı yeniden açışta da Çift Aylık Coming soon / boş fiyat gördü. ASC salt okunur: flyfam.duo.monthly APPROVED,175 mağaza/TUR dahil, Türkiye99.99TRY fiyat mevcut. Cihazın StoreKit yanıtı/kök neden doğrudan alınmadı; teklif yayılımı varsayım olarak kalır. Kod eksik/fiyatsız ürünleri bir kez yalnız eksik IDlerle yeniden sorgular; başarılı ürünleri retry hatasında korur, sahte fiyat yok. Hâlâ eksik üründe Coming soon yerine yeniden dene + açıklama; bu düğme satın alma başlatmaz. Tanı olayına eksik ürün IDleri eklendi, throttle anahtarı eksik listesi değişimini ayırır. Yeni native bağımlılık/runtime/build/mağaza ayarı değişmedi. Test-store-product-retry dört senaryo ve tsc PASS; gerçek cihaz kabulü ve OTA yayını yapılmadı.

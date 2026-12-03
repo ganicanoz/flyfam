@@ -286,8 +286,8 @@ export default function Plans() {
                             isTrialCta ? styles.btnChip : styles.btnFilled,
                             !storeProductAvailable && styles.btnDisabled,
                           ]}
-                          onPress={() => onBuyTier(tier.code)}
-                          disabled={!!buyingCode || !storeProductAvailable}
+                          onPress={() => storeProductAvailable ? onBuyTier(tier.code) : load()}
+                          disabled={!!buyingCode}
                         >
                           {busy ? (
                             <ActivityIndicator
@@ -300,13 +300,18 @@ export default function Plans() {
                               numberOfLines={1}
                             >
                               {!storeProductAvailable
-                                ? t('plans.storePreparing')
+                                ? t('common.retry')
                                 : isTrialCta
                                   ? t('plans.selectPlanWithTrial')
                                   : t('plans.selectPlan')}
                             </Text>
                           )}
                         </TouchableOpacity>
+                      )}
+                      {!storeProductAvailable && (
+                        <Text style={{ color: colors.textSecondary, marginTop: 8 }}>
+                          {t('plans.storePriceUnavailable')}
+                        </Text>
                       )}
                     </View>
                   </View>

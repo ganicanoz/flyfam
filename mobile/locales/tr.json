@@ -785,6 +785,7 @@
     "selected": "Seçili",
     "selectPlan": "Seçin",
     "storePreparing": "Yakında",
+    "storePriceUnavailable": "App Store fiyatı yüklenemedi. Yeniden deneyin.",
     "selectPlanWithTrial": "14 gün ücretsiz deneyin",
     "promoTrialHint": "İlk abonelikte bir kez: 14 gün ücretsiz.",
     "noSubscription": "Henüz paket yok",
