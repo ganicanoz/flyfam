@@ -8,6 +8,7 @@ import { supabase } from './supabase';
 import { sanitizeErrorReport } from './sanitizeErrorReport';
 import { appMeta } from './userActivity';
 import { navigationRef } from '../navigationRef';
+import { RECOVERY_LOG_MAX_AGE_MS, selectRecoveryDiagnostics } from './updateRecoveryDiagnostics';
 
 export type ClientErrorSource = 'boundary' | 'global' | 'promise';
 
@@ -35,6 +36,43 @@ const FATAL_PERSIST_TIMEOUT_MS = 800;
 let reportsThisSession = 0;
 const recentKeys = new Map<string, number>();
 let installed = false;
+let recoveryCaptureInFlight: Promise<void> | null = null;
+
+/** Collect prior native recovery failures after sign-in, including ones JS could not report. */
+export async function captureUpdateRecoveryDiagnostics(): Promise<void> {
+  if (__DEV__ || !Updates.isEnabled) return;
+  if (recoveryCaptureInFlight) return recoveryCaptureInFlight;
+  recoveryCaptureInFlight = (async () => {
+    try {
+      const { data } = await supabase.auth.getSession();
+      const uid = data.session?.user?.id;
+      if (!uid) return;
+      const storageKey = `flyfam_update_recovery_seen:${uid}`;
+      const raw = await AsyncStorage.getItem(storageKey);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      const seen = new Set<string>(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []);
+      const entries = await Updates.readLogEntriesAsync(RECOVERY_LOG_MAX_AGE_MS);
+      const reports = selectRecoveryDiagnostics(entries, Date.now(), seen);
+      if (!reports.length) return;
+      // Do not attribute an old log to a different user after an account switch.
+      const current = await supabase.auth.getSession();
+      if (current.data.session?.user?.id !== uid) return;
+      const rows = reports.map(({ key: _key, ...report }) => ({
+        ...buildRow(new Error('Native update recovery diagnostic'), 'global', false),
+        ...report,
+        // Historical native failure, not a new fatal exception in this running session.
+        is_fatal: false,
+      }));
+      const { error } = await supabase.from('client_error_events').insert(rows.map(r => ({ ...r, user_id: uid })));
+      if (error) return; // Offline/server failure: retry the retained native logs later.
+      reports.forEach(r => seen.add(r.key));
+      await AsyncStorage.setItem(storageKey, JSON.stringify([...seen].slice(-100)));
+    } catch {
+      // Native logging may be unavailable; diagnostics must never crash the app.
+    }
+  })().finally(() => { recoveryCaptureInFlight = null; });
+  return recoveryCaptureInFlight;
+}
 
 function clip(value: unknown, max: number): string | null {
   if (value == null) return null;

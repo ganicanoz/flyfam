@@ -10,7 +10,7 @@ import { navigationRef } from './navigationRef';
 import { AuthEmailLinkListener } from './components/AuthEmailLinkListener';
 import { PdfImportLinkingListener } from './components/PdfImportLinkingListener';
 import { trackScreenViewThrottled } from './lib/userActivity';
-import { installGlobalErrorReporting } from './lib/errorReporting';
+import { captureUpdateRecoveryDiagnostics, installGlobalErrorReporting } from './lib/errorReporting';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -459,8 +459,12 @@ function RootNavigator() {
     if (Platform.OS === 'web') return;
     if (!session?.user?.id) return;
     void refreshOccupationCatalog(true);
+    void captureUpdateRecoveryDiagnostics();
     const onAppState = (next: AppStateStatus) => {
-      if (next === 'active') void refreshOccupationCatalog();
+      if (next === 'active') {
+        void refreshOccupationCatalog();
+        void captureUpdateRecoveryDiagnostics();
+      }
     };
     const sub = AppState.addEventListener('change', onAppState);
     return () => sub.remove();
