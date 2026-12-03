@@ -30,6 +30,13 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-02 — Simülatör görev kodlarının hepsi mavi nokta
+
+- **Ne:** SMA («Sim eğitimi») yer dersi / kırmızı sayılmıyordu. `isSimulatorOccupationCode` artık SIM, IPT, CPI ve SMA. Aynı günde uçuş varsa kırmızı nokta durur, mavi nokta da kalır.
+- **Dosya:** `simulatorDuty.ts`, `occupationLabels.ts`, `rosterListPreferences.ts`, `Roster.tsx`, `test-calendar-sim-marks.ts`.
+- **Doğrulama:** `npx tsx scripts/test-calendar-sim-marks.ts` PASS.
+- **Koruma:** Boş gün yeşil, nöbet turuncu, gerçek uçuş kırmızı. SMA etiketi «Sim eğitimi».
+
 ### 2026-12-01 — Legal HTML meta for WebView consent
 
 - **Ne:** `support/privacy-policy.html` + `terms-of-use.html` head meta `flyfam-legal-version` / `flyfam-legal-effective` (2026-10-v6 / 2026-10-31). App WebView + reconsent uses these.

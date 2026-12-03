@@ -50,7 +50,6 @@ export function isTrainingOccupationCode(code: string | null | undefined): boole
     u === 'FAT' ||
     u === 'IKA' ||
     u === 'ISG' ||
-    u === 'SMA' ||
     u === 'TRA' ||
     u === 'SEM' ||
     u === 'SNV' ||
@@ -366,6 +365,7 @@ export function rosterOccupationLabelTr(code: string | null | undefined): string
   const u = code.replace(/\s/g, '').toUpperCase();
   // CPI* — PDF başlığı CPI; kartta «Simülatör:» öneki ayrıca eklenir
   if (u.startsWith('CPI')) return CREW_PLANNING_ABBR_TR[u] ?? 'CPI';
+  if (u === 'SMA' || /^SMA\d+$/.test(u)) return CREW_PLANNING_ABBR_TR.SMA ?? 'Sim eğitimi';
   if (isSimulatorOccupationCode(u)) return 'Simülatör';
   // SDM = Safety Department Meeting (eğitim sınıfı) — `SB…` nöbet kuralına düşmesin
   if (u === 'SDM' || u.startsWith('SDM')) return ROSTER_OCCUPATION_TR.SDM ?? 'Toplantı';
@@ -393,6 +393,7 @@ export function rosterOccupationLabelEn(code: string | null | undefined): string
   if (!code) return null;
   const u = code.replace(/\s/g, '').toUpperCase();
   if (u.startsWith('CPI')) return CREW_PLANNING_ABBR_EN[u] ?? 'CPI';
+  if (u === 'SMA' || /^SMA\d+$/.test(u)) return CREW_PLANNING_ABBR_EN.SMA ?? 'Simulator Training';
   if (isSimulatorOccupationCode(u)) return 'Simulator';
   if (u === 'SDM' || u.startsWith('SDM')) return ROSTER_OCCUPATION_EN.SDM ?? 'Meeting';
   if (u === 'SBYP') return ROSTER_OCCUPATION_EN.SBYP ?? 'Home Standby';
