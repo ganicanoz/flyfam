@@ -2545,3 +2545,8 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 ### 3 Aralık — Eksik Çift Aylık ürün yanıtı (yayınlanmadı)
 
 Kullanıcı yeniden açışta da Çift Aylık Coming soon / boş fiyat gördü. ASC salt okunur: flyfam.duo.monthly APPROVED,175 mağaza/TUR dahil, Türkiye99.99TRY fiyat mevcut. Cihazın StoreKit yanıtı/kök neden doğrudan alınmadı; teklif yayılımı varsayım olarak kalır. Kod eksik/fiyatsız ürünleri bir kez yalnız eksik IDlerle yeniden sorgular; başarılı ürünleri retry hatasında korur, sahte fiyat yok. Hâlâ eksik üründe Coming soon yerine yeniden dene + açıklama; bu düğme satın alma başlatmaz. Tanı olayına eksik ürün IDleri eklendi, throttle anahtarı eksik listesi değişimini ayırır. Yeni native bağımlılık/runtime/build/mağaza ayarı değişmedi. Test-store-product-retry dört senaryo ve tsc PASS; gerçek cihaz kabulü ve OTA yayını yapılmadı.
+
+
+### 4 Aralık — Çift Aylık14gün teklif görünürlüğü (hazır, yayınlanmadı)
+
+Kullanıcı denemenin uygulamada görünmesini istedi. Plans: yalnız iOS aylık görünümünde paketlerin üzerinde belirgin TR/EN bilgi alanı. Circle dahil mevcut kullanıcılar bilgiyi görür; metin uygun yeni aboneler koşulunu ve Apple uygunluk kararını söyler. Fiyat StoreKit mevcutsa deneme sonrası gerçek aylık fiyat, eksikse App Store fiyatı ifadesi; sabit fiyat uydurulmaz. Otomatik yenileme/iptal koşulu açık. Mevcut deneme CTA uygunluk+offer+aktifabonelikyok koşulları korundu. Yıllıkta duyuru yok; ürün/ücret/native/runtime değişikliği yok. Apple readback4Aralık:duo monthly APPROVED175FREE_TRIAL/TWO_WEEKS/start3Aralık/endnull,TURdahil; yearly0offer. OTA yapılmadı; cihaz görsel kabulü açık.
