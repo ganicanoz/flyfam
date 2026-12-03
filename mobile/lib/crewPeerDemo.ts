@@ -11,6 +11,11 @@ export type DemoCrewPeer = {
   icao: string;
 };
 
+const PEERS_CACHE_PREFIX = 'flyfam.approved_crew_peers.v1.';
+const cacheLoads = new Map<string, Promise<void>>();
+const refreshes = new Map<string, Promise<void>>();
+const generations = new Map<string, number>();
+
 const DISMISSED_PEERS_KEY = 'flyfam.dismissed_crew_peers.v1';
 
 let dismissedPeerIds = new Set<string>();
@@ -85,14 +90,68 @@ async function loadDismissedPeers(): Promise<void> {
   }
 }
 
+function generation(userId: string): number {
+  return generations.get(userId) ?? 0;
+}
+
+function isPeer(value: unknown): value is DemoCrewPeer {
+  if (!value || typeof value !== 'object') return false;
+  const peer = value as Record<string, unknown>;
+  return ['id', 'peerCrewId', 'name', 'airline', 'icao'].every((key) => typeof peer[key] === 'string');
+}
+
+async function loadCachedPeers(userId: string): Promise<void> {
+  let pending = cacheLoads.get(userId);
+  if (!pending) {
+    const started = generation(userId);
+    pending = (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(PEERS_CACHE_PREFIX + userId);
+        const parsed: unknown = raw ? JSON.parse(raw) : null;
+        if (generation(userId) === started && !dbPeersByUserId.has(userId) && Array.isArray(parsed)) {
+          dbPeersByUserId.set(userId, parsed.filter(isPeer));
+          notifyPeersChanged();
+        }
+      } catch { /* Cache failure must not block the server refresh. */ }
+    })();
+    cacheLoads.set(userId, pending);
+  }
+  await pending;
+}
+
+export async function clearCrewPeerCacheForUser(userId: string): Promise<void> {
+  generations.set(userId, generation(userId) + 1);
+  dbPeersByUserId.delete(userId);
+  cacheLoads.delete(userId);
+  notifyPeersChanged();
+  await refreshes.get(userId);
+  try { await AsyncStorage.removeItem(PEERS_CACHE_PREFIX + userId); } catch { /* best effort */ }
+}
+
 export async function hydrateCrewPeersFromServer(userId: string | null | undefined): Promise<void> {
   if (!userId) return;
-  await hydrateDismissedPeers();
-  const { data, error } = await supabase.rpc('get_my_approved_crew_peers');
-  if (error) {
-    console.warn('[crewPeers] hydrate failed', error.message);
-    return;
+  const existing = refreshes.get(userId);
+  if (existing) return existing;
+  const started = generation(userId);
+  const pending = refreshCrewPeers(userId, started).catch(() => {
+    // Failed refresh retains the approved list, rather than interpreting failure as empty.
+  });
+  refreshes.set(userId, pending);
+  try { await pending; } finally {
+    if (refreshes.get(userId) === pending) refreshes.delete(userId);
   }
+}
+
+async function refreshCrewPeers(userId: string, started: number): Promise<void> {
+  await hydrateDismissedPeers();
+  await loadCachedPeers(userId);
+  if (generation(userId) !== started) return;
+  const { data: auth } = await supabase.auth.getSession();
+  if (auth.session?.user.id !== userId) return;
+  const { data, error } = await supabase.rpc('get_my_approved_crew_peers');
+  if (error || generation(userId) !== started) return;
+  const { data: currentAuth } = await supabase.auth.getSession();
+  if (currentAuth.session?.user.id !== userId) return;
   let rows = (data ?? []) as Array<{
     link_id: string;
     peer_crew_id: string;
@@ -121,8 +180,10 @@ export async function hydrateCrewPeersFromServer(userId: string | null | undefin
     airline: (r.company_name || r.airline_icao || '').trim() || '—',
     icao: (r.airline_icao || '').trim().toUpperCase(),
   }));
+  if (generation(userId) !== started) return;
   dbPeersByUserId.set(userId, mapped);
   notifyPeersChanged();
+  try { await AsyncStorage.setItem(PEERS_CACHE_PREFIX + userId, JSON.stringify(mapped)); } catch { /* memory remains usable */ }
 }
 
 export async function dismissDemoPeer(peerId: string): Promise<void> {
@@ -156,7 +217,9 @@ export async function unfollowCrewPeer(
   }
   if (userId) {
     const current = dbPeersByUserId.get(userId) ?? [];
-    dbPeersByUserId.set(userId, current.filter((p) => p.id !== peer.id));
+    const remaining = current.filter((p) => p.id !== peer.id);
+    dbPeersByUserId.set(userId, remaining);
+    try { await AsyncStorage.setItem(PEERS_CACHE_PREFIX + userId, JSON.stringify(remaining)); } catch { /* best effort */ }
   }
   notifyPeersChanged();
 }

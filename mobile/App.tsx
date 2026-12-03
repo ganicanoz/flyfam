@@ -162,8 +162,22 @@ function useMainTabMeta() {
   }, []);
   React.useEffect(() => {
     if (!profile?.id) return;
+    const refresh = () => {
+      if (AppState.currentState === 'active') void hydrateCrewPeersFromServer(profile.id);
+    };
+    const unsubscribe = subscribeCrewPeers(() => setPeerTick((n) => n + 1));
     void hydrateCrewPeersFromServer(profile.id);
-    return subscribeCrewPeers(() => setPeerTick((n) => n + 1));
+    const foreground = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    // Build 61 has no native connectivity module. Retry while active so reconnecting
+    // without backgrounding also recovers the tabs without requiring a new binary.
+    const retry = setInterval(refresh, 30_000);
+    return () => {
+      unsubscribe();
+      foreground.remove();
+      clearInterval(retry);
+    };
   }, [profile?.id]);
   const peers = React.useMemo(() => demoPeersForUser(profile?.id), [profile?.id, peerTick]);
   const insets = useSafeAreaInsets();
