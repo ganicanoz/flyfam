@@ -2294,6 +2294,7 @@
     const CONFIG_MIG_VISA_NO_BRIEF = 'visa_norway_2026_11_05_brief';
     const CONFIG_MIG_BDAY_ALP = 'family_appt_2026_11_08_alparslan';
     const CONFIG_MIG_VISA_UK = 'family_appt_2026_11_09_uk_visa';
+    const CONFIG_MIG_TESLA = 'family_appt_2026_12_11_tesla';
     const NOV26_SCHOOL_CLOSED = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'];
     const NOV26_HK = { from: '2026-11-18', to: '2026-11-25', label: 'Hong Kong' };
     const HOSPITAL_LABEL = 'Acıbadem Hastanesi';
@@ -2675,6 +2676,16 @@
           }
         }
         done.push('acibadem_altunizade_sat2_0900_1400');
+        changed = true;
+      }
+      if (!done.includes(CONFIG_MIG_TESLA)) {
+        const ymd = '2026-12-11';
+        const list = Array.isArray(full.familyAppointments) ? full.familyAppointments.filter(Boolean).map((a) => ({ ...a })) : [];
+        const id = 'tesla-service-20261211-crew';
+        const has = list.some((a) => a.id === id || (a.date === ymd && a.person === 'crew' && /tesla/i.test(String(a.label || ''))));
+        if (!has) list.push({ id, person: 'crew', date: ymd, start: '11:45', label: 'Tesla servis' });
+        full.familyAppointments = list;
+        done.push(CONFIG_MIG_TESLA);
         changed = true;
       }
       if (!changed) return false;
