@@ -336,10 +336,10 @@ function renderTransit(){
  link(directions('Gatwick Airport',londonHotel.address),'Gatwick → otel')+' · '+link('https://www.thameslinkrailway.com/','Thameslink sefer ve ücretleri')
  ])+card('💳 Bilet ve şehir içi ödeme',[
  'Gani ve Mine ayrı temassız kart/telefon kullansın. Her yolculukta giriş ve çıkışta aynı kart veya cihazı kullanın. Kısa ziyaret için ayrıca 7 günlük Travelcard almak genellikle gerekli değil.',
- 'Stansted Express için ayrı tren bileti alın; havalimanı hattında Oyster veya banka kartını turnikeye dokundurarak seyahat etmeye güvenmeyin.',
+ 'Stansted Express’te yetişkinler temassız banka kartı kullanabilir; Oyster geçmez. Önceden bilet fiyatını karşılaştırın. 5–15 yaş çocuk indirimi temassızda uygulanmadığından Oben’in dönüşü için çocuk bileti alın.',
  'Oben 21 Aralık’ta 5 oluyor. O gün Stansted Express için 5–15 yaş çocuk biletini kontrol edin; 18 Aralık’ta 5 yaş altı kuralı geçerli. TfL’de yetişkin eşliğinde 11 yaş altı ücretsiz seyahat kuralları ayrı.',
  'Yeni rota için sefer ve ücret teyidi bekliyor. Önceki Kensington rotasının ücret toplamları geçerli sayılmamalı; doğrulanmış tutarlar bütçeye ayrıca girilecek.',
- link('https://tfl.gov.uk/fares/','TfL ücretleri')+' · '+link('https://www.stanstedexpress.com/tickets-fares/','Stansted Express ücretleri')+' · '+link(rail,'Bedford trenlerini kontrol et')
+ link('https://tfl.gov.uk/fares/','TfL ücretleri')+' · '+link('https://www.stanstedexpress.com/tickets-fares/pay-as-you-go-contactless-ticketing','Stansted Express ödeme kuralları')+' · '+link('https://www.stanstedexpress.com/tickets-fares/child-fares/','Çocuk bileti')+' · '+link(rail,'Bedford trenlerini kontrol et')
  ])+'</div><p class="source-note">Kontrol: 8 Aralık 2026. Yol süreleri yaklaşık, tren saatleri ve ücretleri değişebilir. Toplam kesin transfer bedeli henüz yok; eski eksik ara toplamlar kaldırıldı.</p>';
 }
 
