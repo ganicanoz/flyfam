@@ -30,6 +30,14 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-08 — Tesla servis 11 Aralık 11:45
+
+- **Kayıt:** 2026-12-11 saat 11:45, etiket Tesla servis. Bitiş saati yok. Yalnız ekip gününe yazılır. Aynı kayıt varsa ikinci kez eklenmez.
+- **Dosya:** `support/aile/index.html`, önbellek `aile-shell-v42`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`.
+- **Doğrulama:** İki test OK. Canlı `/aile/sw.js` `aile-shell-v42`; sayfada `family_appt_2026_12_11_tesla` ve `Tesla servis`.
+- **Canlı:** OK. PR #194 merge `bb6b2962`, deploy `48015079176`. Sayfa açılınca kayıt kaydedilir.
+- **Koruma:** Diğer randevular, Londra tatili, ikinci cumartesi 09:00–14:00 ve hastane çerçevesi aynı. Aile cron çağrılmaz.
+
 ### 2026-12-03 — Offline kişi takvimi sekmesi (iOS OTA)
 
 - **Ne:** Onaylı kişi listesi hesaba özel diske yazılıyor. Ağ hatası listeyi silmiyor. Ön plana dönüş ve aktifken 30 saniyede bir yenileniyor. Çıkış önbelleği temizliyor; offline sahte SIGNED_OUT temizlemiyor.
