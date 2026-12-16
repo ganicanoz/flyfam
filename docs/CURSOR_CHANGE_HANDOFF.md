@@ -35,7 +35,8 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 - **Ne:** Import tarih aralığında duran RSV/RZV/RZVM satırı bu PDF’te yoksa `remove_me_from_flight` ile düşer. Aynı kod ±3 günde parse hatası varsa satır kalır. Aynı kod ve günle gelen rezervin saati eskisi gibi üzerine yazılır. Boş gün, CFR ve diğer nöbetler onay listesinde kalır.
 - **Dosya:** `supabase/functions/_shared/roster-import/plan.ts`, `run.ts`, `mobile/scripts/test-reserve-import-drop.ts`.
 - **Doğrulama:** `npx tsx scripts/test-reserve-import-drop.ts` PASS.
-- **Koruma:** «Rezerv tebliğ saati» alarmı, satır listeden düşünce program yenilenince kalkar. Bu güncelleme telefona inmeden yapılan import eski satırı bırakır. Uçuş onay diyaloğu aynı.
+- **Yayın:** PR #196 squash `6954c0555c`. iOS production OTA, runtime `1.3.0`, kanal production, grup `dfdaabda-6ced-4cd8-b748-bbb2eeaecd5f`, update `01a27d48-fc91-7c23-9ddb-8e2667036886`. Manifest bu update’i döndürdü. `import-roster` v10 ACTIVE (2026-12-16 05:18:50Z). Android yok. Mağaza gönderimi yok. Sonraki store build bu commit’i veya soyunu içermeli.
+- **Koruma:** «Rezerv tebliğ saati» alarmı, satır listeden düşünce program yenilenince kalkar. Telefonda duran eski alarm, bu kodla yeni PDF içe aktarılana kadar durur. Uçuş onay diyaloğu aynı.
 
 ### 2026-12-08 — Tesla servis 11 Aralık 11:45
 
