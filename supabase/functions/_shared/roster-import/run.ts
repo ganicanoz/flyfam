@@ -7,6 +7,7 @@ import {
   buildRosterImportPlan,
   findSuspectRosterLegs,
   normalizeRosterCode,
+  reserveRowIdsAbsentFromImport,
   type ChainLeg,
   type RosterImportPlanItem,
   type RosterStaleFlight,
@@ -170,7 +171,10 @@ export async function runRosterImport(
   }
 
   // Aynı uçuş numarası ±3 gün içinde import edilemediyse (başarısız/eksik) o eski satır «PDF’te yok» sayılmaz.
+  // Rezerv (RSV/RZV) bu aralıkta PDF’te yoksa onay beklemeden düşer; tebliğ alarmı eski saatte kalmasın.
+  // Diğer görevler ve gerçek uçuşlar onay listesinde kalır.
   let staleFlights: RosterStaleFlight[] = [];
+  let droppedReserves = 0;
   if (ok > 0 && importFloor && importCeil && myFlightIds.length) {
     try {
       const candidateIds = myFlightIds.filter((id) => !importedIds.has(id));
@@ -181,10 +185,24 @@ export async function runRosterImport(
           .in('id', candidateIds)
           .gte('flight_date', importFloor)
           .lte('flight_date', importCeil);
+        const windowRows = (data ?? []) as Array<RosterStaleFlight & { roster_entry_kind: string | null }>;
+        const dropReserveIds = reserveRowIdsAbsentFromImport(windowRows, failed);
+        if (dropReserveIds.length) {
+          const removed = await Promise.all(
+            dropReserveIds.map((id) => supabase.rpc('remove_me_from_flight', { p_flight_id: id })),
+          );
+          const dropped = new Set(
+            dropReserveIds.filter((_, i) => !(removed[i] as { error?: unknown } | undefined)?.error),
+          );
+          droppedReserves = dropped.size;
+          myFlightIds = myFlightIds.filter((id) => !dropped.has(id));
+        }
         const dayDiff = (a: string, b: string) =>
           Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000;
         const notImported = failed.map((e) => ({ fn: normalizeRosterCode(e.flight_number), d: e.flight_date }));
-        staleFlights = ((data ?? []) as Array<RosterStaleFlight & { roster_entry_kind: string | null }>)
+        const stillMine = new Set(myFlightIds);
+        staleFlights = windowRows
+          .filter((f) => stillMine.has(f.id))
           .filter((f) => (f.roster_entry_kind ?? 'flight') === 'flight')
           .filter((f) => !notImported.some((n) => n.fn === normalizeRosterCode(f.flight_number) && dayDiff(n.d, f.flight_date) <= 3))
           .map(({ id, flight_number, flight_date, origin_airport, destination_airport }) => ({
@@ -213,6 +231,7 @@ export async function runRosterImport(
         suspect_n: suspectLegs.length,
         suspect: suspectLegs.slice(0, 10).map((s) => `${s.flight_number} ${s.flight_date} ${s.reason}`),
         stale_n: staleFlights.length,
+        dropped_reserves: droppedReserves,
       });
     } catch {
       // ignore

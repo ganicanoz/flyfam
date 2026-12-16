@@ -30,6 +30,13 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-16 — PDF’te kalmayan rezerv satırı düşer
+
+- **Ne:** Import tarih aralığında duran RSV/RZV/RZVM satırı bu PDF’te yoksa `remove_me_from_flight` ile düşer. Aynı kod ±3 günde parse hatası varsa satır kalır. Aynı kod ve günle gelen rezervin saati eskisi gibi üzerine yazılır. Boş gün, CFR ve diğer nöbetler onay listesinde kalır.
+- **Dosya:** `supabase/functions/_shared/roster-import/plan.ts`, `run.ts`, `mobile/scripts/test-reserve-import-drop.ts`.
+- **Doğrulama:** `npx tsx scripts/test-reserve-import-drop.ts` PASS.
+- **Koruma:** «Rezerv tebliğ saati» alarmı, satır listeden düşünce program yenilenince kalkar. Bu güncelleme telefona inmeden yapılan import eski satırı bırakır. Uçuş onay diyaloğu aynı.
+
 ### 2026-12-08 — Tesla servis 11 Aralık 11:45
 
 - **Kayıt:** 2026-12-11 saat 11:45, etiket Tesla servis. Bitiş saati yok. Yalnız ekip gününe yazılır. Aynı kayıt varsa ikinci kez eklenmez.
