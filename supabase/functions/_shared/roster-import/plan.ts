@@ -592,6 +592,47 @@ function expandMultiDayDutyRows(prepared: PreparedImportRow[]): PreparedImportRo
 
 export const normalizeRosterCode = normalizeCode;
 
+/** Rezerv tebliğ alarmının baktığı kodlar: RSV, RSV1…, RZV, RZVM. */
+export function isReserveOccupationCode(code: string | null | undefined): boolean {
+  const u = normalizeCode(code);
+  return /^RSV\d*$/.test(u) || u === 'RZV' || u === 'RZVM';
+}
+
+export type RosterImportWindowRow = {
+  id: string;
+  flight_number: string;
+  flight_date: string;
+  roster_entry_kind?: string | null;
+};
+
+function calendarDayDiff(a: string, b: string): number {
+  return Math.abs(Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000;
+}
+
+/**
+ * Bu importun tarih aralığında duran, PDF’te artık olmayan rezerv satırları.
+ * Aynı kod ±3 gün içinde parse edilemediyse satır kalır (eksik PDF rezervi silinmesin).
+ * Boş gün, CFR ve diğer nöbet kodları burada seçilmez.
+ */
+export function reserveRowIdsAbsentFromImport(
+  rows: readonly RosterImportWindowRow[],
+  failed: readonly { flight_number: string; flight_date: string }[],
+): string[] {
+  const notImported = failed.map((e) => ({
+    fn: normalizeCode(e.flight_number),
+    d: (e.flight_date || '').trim(),
+  }));
+  return rows
+    .filter((f) => (f.roster_entry_kind ?? 'flight') === 'duty_off')
+    .filter((f) => isReserveOccupationCode(f.flight_number))
+    .filter((f) => {
+      const fn = normalizeCode(f.flight_number);
+      const d = (f.flight_date || '').trim();
+      return !notImported.some((n) => n.fn === fn && n.d && d && calendarDayDiff(n.d, d) <= 3);
+    })
+    .map((f) => f.id);
+}
+
 export type RosterImportRpcArgs = {
   p_flight_number: string;
   p_flight_date: string;
