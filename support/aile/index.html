@@ -2295,6 +2295,7 @@
     const CONFIG_MIG_BDAY_ALP = 'family_appt_2026_11_08_alparslan';
     const CONFIG_MIG_VISA_UK = 'family_appt_2026_11_09_uk_visa';
     const CONFIG_MIG_TESLA = 'family_appt_2026_12_11_tesla';
+    const CONFIG_MIG_SUADIYE = 'partner_fixed_2026_12_24_suadiye';
     const NOV26_SCHOOL_CLOSED = ['2026-11-16', '2026-11-17', '2026-11-18', '2026-11-19', '2026-11-20'];
     const NOV26_HK = { from: '2026-11-18', to: '2026-11-25', label: 'Hong Kong' };
     const HOSPITAL_LABEL = 'Acıbadem Hastanesi';
@@ -2686,6 +2687,16 @@
         if (!has) list.push({ id, person: 'crew', date: ymd, start: '11:45', label: 'Tesla servis' });
         full.familyAppointments = list;
         done.push(CONFIG_MIG_TESLA);
+        changed = true;
+      }
+      if (!done.includes(CONFIG_MIG_SUADIYE)) {
+        const ymd = '2026-12-24';
+        const places = full.places && typeof full.places === 'object' && !Array.isArray(full.places) ? { ...full.places } : {};
+        if (!places.suadiye) places.suadiye = { label: 'Suadiye Aydınlar Diş Kliniği', short: 'Aydınlar' };
+        full.places = places;
+        const has = pf.some((item) => item && Array.isArray(item.dates) && item.dates.includes(ymd) && item.start === '16:00' && item.end === '18:00' && /aydınlar|aydinlar|suadiye/i.test(String(item.place || '') + ' ' + String(item.label || '')));
+        if (!has) pf.push({ place: 'suadiye', label: 'Suadiye Aydınlar Diş Kliniği', short: 'Aydınlar', start: '16:00', end: '18:00', dates: [ymd], skipPublicHolidays: false });
+        done.push(CONFIG_MIG_SUADIYE);
         changed = true;
       }
       if (!changed) return false;
