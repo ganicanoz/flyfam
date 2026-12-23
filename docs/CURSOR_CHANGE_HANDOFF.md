@@ -30,6 +30,14 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-23 — Suadiye Aydınlar 24 Aralık 16:00–18:00
+
+- **Kayıt:** 2026-12-24, 16:00–18:00, Suadiye Aydınlar Diş Kliniği. Tek seferlik eş vardiyası. Diğer klinik saatleri değişmez.
+- **Dosya:** `support/aile/index.html`, önbellek `aile-shell-v43`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`.
+- **Doğrulama:** İki test OK. Canlı `/aile/sw.js` `aile-shell-v43`; sayfada `partner_fixed_2026_12_24_suadiye` ve klinik adı.
+- **Canlı:** OK. PR #198 merge `6bab76ac`, deploy `51313024154`. Sayfa açılınca kayıt kaydedilir.
+- **Koruma:** Salı hastane saati, ikinci cumartesi 09:00–14:00, kayıtlı tatiller ve Tesla randevusu aynı. Aile cron çağrılmaz.
+
 ### 2026-12-16 — PDF’te kalmayan rezerv satırı düşer
 
 - **Ne:** Import tarih aralığında duran RSV/RZV/RZVM satırı bu PDF’te yoksa `remove_me_from_flight` ile düşer. Aynı kod ±3 günde parse hatası varsa satır kalır. Aynı kod ve günle gelen rezervin saati eskisi gibi üzerine yazılır. Boş gün, CFR ve diğer nöbetler onay listesinde kalır.
