@@ -30,6 +30,15 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-26 — Resmi gün cevapları alta iner
+
+- **Sorular:** Cevaplanmamış resmi gün soruları takvimin üstünde kalır. Cevaplananlar takvimin altına iner ve kapalı durur.
+- **Açma:** «Resmi gün cevapları» tuşu listeyi açar. Cevap değiştirilebilir. Gün kartındaki soru aynı.
+- **Dosya:** `support/aile/index.html`, önbellek `aile-shell-v44`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`.
+- **Doğrulama:** İki test OK. Canlı `/aile/sw.js` `aile-shell-v44`; sayfada `officialDoneBtn` ve `officialAnswered`.
+- **Canlı:** OK. PR #200 merge `dbfaf2b7`, deploy `51957386309`.
+- **Koruma:** Cevap `dayAsks` içinde kalır. Geçmiş gün kilidi, tatiller ve klinik saatleri aynı. Aile cron çağrılmaz.
+
 ### 2026-12-23 — Suadiye Aydınlar 24 Aralık 16:00–18:00
 
 - **Kayıt:** 2026-12-24, 16:00–18:00, Suadiye Aydınlar Diş Kliniği. Tek seferlik eş vardiyası. Diğer klinik saatleri değişmez.
