@@ -553,6 +553,8 @@
       .daypick, .chip { min-height: 32px; }
     }
     .official-ask { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; }
+    .official-done { margin-top: 8px; }
+    .official-done > button { width: 100%; }
     .oa-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
     .oa-row.pending { border-color: #b45309; background: #fffbeb; }
     .oa-q { display: flex; gap: 4px; align-items: center; }
@@ -712,6 +714,10 @@
         </div>
         <div class="list" id="list" hidden></div>
         <div class="legend" id="legend"></div>
+        <div class="official-done" id="officialDone" hidden>
+          <button type="button" class="ghost" id="officialDoneBtn" aria-expanded="false" aria-controls="officialAskDone">Resmi gün cevapları</button>
+          <div id="officialAskDone" class="official-ask" hidden></div>
+        </div>
       </section>
 
       <div class="board-column">
@@ -1743,11 +1749,30 @@
       const work = bits('partner', who + ' çalışıyor mu?', a.partner, [['work', 'Evet'], ['off', 'Hayır']]);
       return '<div class="oa-row' + (pending ? ' pending' : '') + '"><b>' + Number(ev.ymd.slice(8, 10)) + ' ' + esc(label) + '</b>' + school + work + '</div>';
     }
+    function officialAnswered(cfg, ev) {
+      const label = officialLabel(cfg, ev.ymd);
+      if (!label || ev.vac) return false;
+      const a = (cfg.dayAsks && cfg.dayAsks[ev.ymd]) || {};
+      return !((ev.wd <= 5 && !a.school) || !a.partner);
+    }
     function renderOfficial(cfg, days) {
       const el = $('officialAsk');
       if (!el) return;
-      const rows = (days || []).filter((d) => d.inMonth).map((d) => officialRow(cfg, d)).filter(Boolean);
-      el.innerHTML = rows.length ? '<p class="small muted">Resmi günler. Cevap kaydolur.</p>' + rows.join('') : '';
+      const inMonth = (days || []).filter((d) => d.inMonth);
+      const pending = inMonth.filter((d) => officialRow(cfg, d) && !officialAnswered(cfg, d)).map((d) => officialRow(cfg, d));
+      const done = inMonth.filter((d) => officialAnswered(cfg, d)).map((d) => officialRow(cfg, d));
+      el.innerHTML = pending.length ? '<p class="small muted">Resmi günler. Cevap kaydolur.</p>' + pending.join('') : '';
+      const box = $('officialDone');
+      const doneEl = $('officialAskDone');
+      const btn = $('officialDoneBtn');
+      if (doneEl) doneEl.innerHTML = done.join('');
+      if (box) box.hidden = !done.length;
+      const open = !!st.officialOpen && done.length > 0;
+      if (doneEl) doneEl.hidden = !open;
+      if (btn) {
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        btn.textContent = open ? 'Resmi gün cevaplarını kapat' : 'Resmi gün cevapları';
+      }
     }
     function saveDayAsk(ymd, field, value) {
       if (!st.full || !st.config || ymd < todayYmd(st.config)) return;
@@ -1766,7 +1791,7 @@
     function render() {
       const res = compute();
       $('mLabel').textContent = st.month ? monthName(st.month) : '—';
-      if (!res) { const el = $('officialAsk'); if (el) el.innerHTML = ''; return; }
+      if (!res) { const el = $('officialAsk'); if (el) el.innerHTML = ''; const box = $('officialDone'); if (box) box.hidden = true; return; }
       renderOfficial(res.cfg, res.days);
       const { cfg, days } = res;
       const today = new Date().toLocaleDateString('en-CA', { timeZone: cfg.timezone || 'Europe/Istanbul' });
@@ -3774,11 +3799,17 @@
       try { localStorage.setItem(VIEW_KEY, st.viewMode); } catch (_) { /* yok say */ }
       applyViewMode();
     });
-    $('officialAsk').addEventListener('click', (e) => {
+    const onOfficialAsk = (e) => {
       const b = e.target.closest('[data-ask]');
       if (!b) return;
       const [ymd, field, value] = b.getAttribute('data-ask').split('|');
       saveDayAsk(ymd, field, value);
+    };
+    $('officialAsk').addEventListener('click', onOfficialAsk);
+    $('officialAskDone').addEventListener('click', onOfficialAsk);
+    $('officialDoneBtn').addEventListener('click', () => {
+      st.officialOpen = !st.officialOpen;
+      render();
     });
     $('sheet').addEventListener('click', (e) => {
       const ask = e.target.closest('[data-ask]');
