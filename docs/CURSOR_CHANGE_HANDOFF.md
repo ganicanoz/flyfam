@@ -30,6 +30,15 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-29 — Aile: müsait dışı gün seçimi ve mobil WhatsApp
+
+- **Seçim:** Klinik kutularında uygun olmayan günler «Diğer günler · müsait olmasa da seç» altında durur. Cumartesi dahil. Gün kartından da müsait olmasa seçilebilir. Öneri ve «Eklenebilecek günler» yalnız uygun günleri kullanır. Tatil ve geçmiş gün kapalı kalır. Seçim «Günleri kaydet»e kadar taslakta durur.
+- **WhatsApp:** Telefonda özet kartları alt alta gelince yükseklik sıfırlanıyordu; «WhatsApp ile gönder» kesiliyordu. Kart yüksekliği içeriğe döner. Masaüstü yan yana düzen aynı.
+- **Dosya:** `support/aile/index.html`, önbellek `aile-shell-v45`; `scripts/test-aile-eso.mjs`, `scripts/test-aile-todos.mjs`, `scripts/test-aile-clinic-pick.mjs`.
+- **Doğrulama:** Üç test ve randevu testi OK. Yerel önizlemede Cumartesi 2, 9 ve 16 seçildi, saat 14:00–16:00, kayıt yapılmadı. 390 px görünümde üç özet kartında WhatsApp tuşu görünür. Canlı `/aile/sw.js` `aile-shell-v45`; sayfada `manualOpt`, «Diğer günler · müsait olmasa da seç» ve mobil `.sum { flex: none; ... }`.
+- **Canlı:** OK. PR #202 merge `fb3690d6`, deploy `52393601114`.
+- **Koruma:** Kayıtlı Ocak planı 5 gün aynı. Klinik saatleri, tatil kilidi, geçmiş gün kilidi ve hastane sabit günleri aynı. Aile cron çağrılmaz.
+
 ### 2026-12-26 — Resmi gün cevapları alta iner
 
 - **Sorular:** Cevaplanmamış resmi gün soruları takvimin üstünde kalır. Cevaplananlar takvimin altına iner ve kapalı durur.
