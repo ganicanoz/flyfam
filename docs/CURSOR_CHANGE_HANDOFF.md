@@ -30,6 +30,14 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-29 — Logbook: yeni EFB raporu ve BLOCK HOURS
+
+- **Ne:** Yeni Flight Report bildirimi iki noktasız alanlarla okunur. Blok süresi başlığın altındaki BLOCK HOURS kutusundan alınır. Kutu yoksa Off Block ile On Block farkı yazılır. Tarife kalkış-varış saati blok sayılmaz. Eski `Block Hours:` biçimi durur.
+- **Dosya:** `support/logbook/app.js`, `mail-parser.js`, `index.html`/`sw.js` v1.5.10; `scripts/test-gani-logbook-efb.mjs`, `scripts/test-gani-logbook-sync.mjs`.
+- **Doğrulama:** İki test OK. Canlı düz metin ve HTML raporda uçuş 315, Off 00:38, On 03:01, blok 02:23. Kutu silinince aynı 02:23 hesaplandı. Canlı `/logbook/sw.js` `gani-logbook-v1.5.10`, sayfa v1.5.10, `app.js` içinde `reportedBlockOf`.
+- **Canlı:** OK. PR #204 merge `84ff60ef`, deploy `52394758470`.
+- **Koruma:** Özet tablo aynı. Defter blok süresi yine Off/On farkından hesaplanır. Mevcut kayıtların üzerine yazılmaz. Aile cron çağrılmaz.
+
 ### 2026-12-29 — Aile: müsait dışı gün seçimi ve mobil WhatsApp
 
 - **Seçim:** Klinik kutularında uygun olmayan günler «Diğer günler · müsait olmasa da seç» altında durur. Cumartesi dahil. Gün kartından da müsait olmasa seçilebilir. Öneri ve «Eklenebilecek günler» yalnız uygun günleri kullanır. Tatil ve geçmiş gün kapalı kalır. Seçim «Günleri kaydet»e kadar taslakta durur.
