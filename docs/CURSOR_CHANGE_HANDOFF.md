@@ -30,6 +30,15 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-29 — Logbook: tescil tipi A21N, A20N, A320
+
+- **Ne:** Tip yine tescilden çıkar. TCR → A21N, TCN → A20N, TCD → A320. Tip kayıtta saklanmaz; mevcut satırlar yeniden açılınca yeni etiketi gösterir.
+- **Eski eşleme:** Geri dönüş için durur. TCR A321, TCN ve TCD A320. Kodda `type()` üstündeki yorumda yazılıdır.
+- **Dosya:** `support/logbook/app.js`, `index.html`/`sw.js` v1.5.11; `scripts/test-gani-logbook-sync.mjs`, `scripts/test-gani-logbook-efb.mjs`.
+- **Doğrulama:** İki test OK. Canlı `/logbook/sw.js` `gani-logbook-v1.5.11`, sayfa v1.5.11. Canlı `type()`: TC-RBP A21N, TC-NCT A20N, TC-DCI A320.
+- **Canlı:** OK. PR #206 merge `a33286a4`, deploy `52396975923`.
+- **Koruma:** Tescil kabul kuralı aynı: TC-R, TC-N, TC-D. Simülatör tipi elle yazılır. Blok hesabı ve EFB okuma aynı. Aile cron çağrılmaz.
+
 ### 2026-12-29 — Logbook: yeni EFB raporu ve BLOCK HOURS
 
 - **Ne:** Yeni Flight Report bildirimi iki noktasız alanlarla okunur. Blok süresi başlığın altındaki BLOCK HOURS kutusundan alınır. Kutu yoksa Off Block ile On Block farkı yazılır. Tarife kalkış-varış saati blok sayılmaz. Eski `Block Hours:` biçimi durur.
