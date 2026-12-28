@@ -6,7 +6,8 @@ function toast(s){$('#toast').textContent=s;$('#toast').style.display='block';se
 function persist(next=state){if(!storageOK)throw Error('Kayıt deposu kullanılamıyor');const copy={...next,savedAt:new Date().toISOString()};localStorage.setItem(KEY,JSON.stringify(copy));state=copy;render();window.dispatchEvent(new CustomEvent('gani:saved'));}
 function mutate(fn){const next=structuredClone(state);fn(next);try{persist(next);toast('Bu cihaza kaydedildi')}catch(e){toast('Kaydedilemedi: '+e.message)}}
 const minutes=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/60000), hm=m=>m==null?'—':`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`, clock=s=>s?s.slice(11,16):'—';
-function type(reg){reg=reg.toUpperCase().replace(/[^A-Z]/g,'');return /^TCR[A-Z]{2}$/.test(reg)?'A321':/^TC[ND][A-Z]{2}$/.test(reg)?'A320':'Teyit et'}
+/* Eski eşleme, geri dönüş için: TCR A321, TCN ve TCD A320. */
+function type(reg){reg=reg.toUpperCase().replace(/[^A-Z]/g,'');return /^TCR[A-Z]{2}$/.test(reg)?'A21N':/^TCN[A-Z]{2}$/.test(reg)?'A20N':/^TCD[A-Z]{2}$/.test(reg)?'A320':'Teyit et'}
 function coordinate(code){return state.airports[code]||AIRPORTS[code]}
 // Great-circle interpolation; no fabricated actual track.
 function interpolate(a,b,f){const rad=Math.PI/180,vec=p=>[Math.cos(p[0]*rad)*Math.cos(p[1]*rad),Math.cos(p[0]*rad)*Math.sin(p[1]*rad),Math.sin(p[0]*rad)];const x=vec(a),y=vec(b),omega=Math.acos(Math.max(-1,Math.min(1,x.reduce((s,v,i)=>s+v*y[i],0))));if(omega<1e-8)return a;const A=Math.sin((1-f)*omega)/Math.sin(omega),B=Math.sin(f*omega)/Math.sin(omega),z=x.map((v,i)=>A*v+B*y[i]);return[Math.atan2(z[2],Math.hypot(z[0],z[1]))/rad,Math.atan2(z[1],z[0])/rad]}

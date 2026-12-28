@@ -27,7 +27,7 @@ vm.createContext(context);
 vm.runInContext(parser, context);
 vm.runInContext([
   "function isSimulator(r){return r?.kind==='simulator'}",
-  "function type(reg){reg=reg.toUpperCase().replace(/[^A-Z]/g,'');return /^TCR[A-Z]{2}$/.test(reg)?'A321':/^TC[ND][A-Z]{2}$/.test(reg)?'A320':'Teyit et'}",
+  "function type(reg){reg=reg.toUpperCase().replace(/[^A-Z]/g,'');return /^TCR[A-Z]{2}$/.test(reg)?'A21N':/^TCN[A-Z]{2}$/.test(reg)?'A20N':/^TCD[A-Z]{2}$/.test(reg)?'A320':'Teyit et'}",
   "function key(r){if(isSimulator(r))return 'SIM|'+(r.sourceId||r.id);return[r.date,r.flight,String(r.reg||'').replace(/-/g,''),r.from,r.to].join('|')}",
   slice('function crewStatusFor', 'function importChoice'),
   'const minutes=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/60000);',
@@ -130,6 +130,9 @@ if (nightRec.date !== '2026-12-28') throw new Error('gece uçuş tarihi Off Bloc
 
 const sw = fs.readFileSync(path.join(dir, 'sw.js'), 'utf8');
 const page = fs.readFileSync(path.join(dir, 'index.html'), 'utf8');
-if (!sw.includes("const CACHE='gani-logbook-v1.5.10'") || !page.includes('id="version">v1.5.10')) throw new Error('sürüm artmadı');
+if (!sw.includes("const CACHE='gani-logbook-v1.5.11'") || !page.includes('id="version">v1.5.11')) throw new Error('sürüm artmadı');
+if (!app.includes("?'A21N'") || !app.includes("?'A20N'") || !app.includes("?'A320'")) throw new Error('tescil tip eşlemesi yok');
+if (!app.includes('Eski eşleme, geri dönüş için: TCR A321, TCN ve TCD A320.')) throw new Error('eski tip eşlemesi unutulmuş');
+if (app.includes("?'A321'")) throw new Error('eski A321 etiketi duruyor');
 if (!app.includes('function reportedBlockOf') || !app.includes('BLOCK\\s+HOURS')) throw new Error('blok saati okuyucu yok');
 console.log('OK logbook efb');
