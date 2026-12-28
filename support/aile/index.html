@@ -340,6 +340,8 @@
     .cell.unl .opt-mini, .lrow.unl .opt-mini { opacity: .35; }
     .d small.u, .lrow .dt .u { color: #94a3b8; font-weight: 700; font-size: 9.5px; text-transform: uppercase; }
     .chip.unl { opacity: .45; border-style: dashed; }
+    .chip.other { border-style: dashed; background: #fff7ed; }
+    .opt.manual { border-style: dashed; }
     .chip i.uu { background: #e2e8f0; color: #64748b; }
     .chip i.both, .box i.both { font-style: normal; font-size: 10px; font-weight: 800; background: #e0e7ff; color: #3730a3; border-radius: 999px; padding: 0 5px; margin-left: 4px; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -587,7 +589,7 @@
       .oa-row { display: grid; align-items: stretch; }
       .oa-q { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
       .sum-grid { flex-direction: column; overflow: visible; }
-      .sum { min-width: 0; width: 100%; }
+      .sum { flex: none; min-width: 0; width: 100%; height: auto; }
       .plan-form label { display: grid; gap: 4px; }
       .plan-form input, .plan-form select, .money-form input, .money-form label, .row label input { width: 100%; min-width: 0; max-width: 100%; }
       .money-form { display: grid; }
@@ -1597,6 +1599,40 @@
     }
     const typeOk = (d, type) => (type === 'sat' ? d.wd === 6 : d.wd <= 5);
     const bestOpt = (d, cand) => d.opts.filter((o) => o.cand === cand).sort((a, b) => b.stars - a.stars || (a.v === 'std' ? -1 : 1))[0] || null;
+    /** Müsait listede olmayan gün için elle seçim saati. Öneri ve «Eklenebilecek günler» bunu kullanmaz. */
+    function manualOpt(cfg, d, cand) {
+      if (!cfg || !d || d.vac) return null;
+      const idx = (cfg.partnerCandidates || []).findIndex((c, k) => String(c.id || 'c' + k) === String(cand));
+      if (idx < 0) return null;
+      const c = cfg.partnerCandidates[idx];
+      const slot = Math.max(5, Number(cfg.slotMin) || 30);
+      const up = (m) => roundTo(m, slot, true), down = (m) => roundTo(m, slot, false);
+      let s = 0, e = 0;
+      if (c.mode === 'evening') {
+        const ov = (c.dayOverrides && c.dayOverrides[d.wd]) || {};
+        s = up(hm(ov.start || c.start || '16:00'));
+        e = down(hm(ov.end || c.end || '20:00'));
+      } else if (d.schoolDay) {
+        s = up(d.sStart);
+        e = down(d.sEnd - (Number(c.pickupLeadMin) || 0));
+      } else {
+        s = up(hm(c.extendedStart || (cfg.school && cfg.school.start) || '09:30'));
+        e = down(hm(c.extendedEnd || (cfg.school && cfg.school.end) || '15:00'));
+      }
+      if (!(e > s)) return null;
+      const meta = workMeta(cfg, c, idx, false);
+      return { key: String(cand) + ':manual', cand: String(cand), v: 'manual', s, e, place: c.place || String(cand), label: c.label || meta.short, ...meta, manual: true };
+    }
+    function manualButtons(cfg, ev) {
+      const missing = (cfg.partnerCandidates || []).map((c, i) => String(c.id || 'c' + i)).filter((id) => !ev.opts.some((o) => o.cand === id) && !ev.plans.some((p) => p.cand === id));
+      if (!missing.length) return '';
+      return '<p class="muted small">Müsait olmasa da seçilebilir.</p><div class="opts">' + missing.map((id) => {
+        const o = manualOpt(cfg, ev, id);
+        if (!o) return '';
+        const on = ev.plans.some((p) => p.cand === id);
+        return '<button type="button" class="opt manual' + (on ? ' on' : '') + '" data-manual="' + esc(ev.ymd + '|' + id) + '">' + icHtml(o) + '<span class="t">' + fmt(o.s) + '–' + fmt(o.e) + '</span></button>';
+      }).join('') + '</div>';
+    }
     const draftOf = (o) => ({ cand: o.cand, v: o.v, place: o.place, label: o.label, short: o.short, start: fmt(o.s), end: fmt(o.e) });
     // Bir güne tek seçim (nesne) ya da izinli çift için iki seçim (dizi) kaydedilir; eski kayıtlar nesne olarak kalır.
     const picksOf = (v) => (!v ? [] : Array.isArray(v) ? v.filter(Boolean) : [v]);
@@ -1925,13 +1961,16 @@
             (past ? '' : '<button type="button" class="x" data-unpick="' + d.ymd + '|' + esc(grp.cand) + '" aria-label="Çıkar">✕</button>') +
             '</span>';
         }).join('');
-        const pool = inMonth.filter((d) => d.ymd >= today && typeOk(d, grp.type) && !planOf(d, grp.cand) && !d.fixed.length && bestFit(cfg, d, grp.cand))
-          .sort((a, b) => a.ymd.localeCompare(b.ymd)).map((d) => '<button type="button" class="chip" data-add="' + gi + '|' + d.ymd + '">' + Number(d.ymd.slice(8, 10)) + '</button>').join('');
+        const poolDays = inMonth.filter((d) => d.ymd >= today && typeOk(d, grp.type) && !planOf(d, grp.cand) && !d.fixed.length && bestFit(cfg, d, grp.cand));
+        const pool = poolDays.sort((a, b) => a.ymd.localeCompare(b.ymd)).map((d) => '<button type="button" class="chip" data-add="' + gi + '|' + d.ymd + '">' + Number(d.ymd.slice(8, 10)) + '</button>').join('');
+        const other = inMonth.filter((d) => d.ymd >= today && typeOk(d, grp.type) && !planOf(d, grp.cand) && !d.vac && !poolDays.includes(d) && manualOpt(cfg, d, grp.cand))
+          .sort((a, b) => a.ymd.localeCompare(b.ymd)).map((d) => '<button type="button" class="chip other" data-add="' + gi + '|' + d.ymd + '" title="Müsait olmasa da seç">' + Number(d.ymd.slice(8, 10)) + '</button>').join('');
         const title = grp.type === 'sat' ? 'Cumartesi' : 'Hafta içi';
         const cap = grp.n == null ? String(picked.length) : picked.length + '/' + n;
         return '<div class="grp" data-drop="' + gi + '"><div class="grp-h">' + icHtml(grp.meta) + '<div class="grp-name"><b>' + esc(grp.label) + '</b><small>' + title + '</small></div><span class="cnt" title="Seçilen / hedef gün">' + cap + ' gün</span></div>' +
           '<div class="section-label">Seçilen günler</div><div class="daypicks">' + (chosen || '<span class="small muted">seçim yok</span>') + '</div>' +
-          (pool ? '<div class="section-label">Eklenebilecek günler · tıkla ekle</div><div class="pool">' + pool + '</div>' : '') + '</div>';
+          (pool ? '<div class="section-label">Eklenebilecek günler · tıkla ekle</div><div class="pool">' + pool + '</div>' : '') +
+          (other ? '<div class="section-label">Diğer günler · müsait olmasa da seç</div><div class="pool">' + other + '</div>' : '') + '</div>';
       }).join('');
       const extra = [];
       const fixedPlaces = new Set();
@@ -1957,13 +1996,19 @@
       const say = (t) => { $('selStatus').textContent = t; };
       if (!grp || !d) return say('Bu ayın bir gününü seç');
       if (ymd < todayYmd(res.cfg)) return say('Geçmiş gün değişmez');
+      if (d.vac) return say('Tatil günü');
       if (!typeOk(d, grp.type)) return say(grp.type === 'sat' ? 'Bu kutu Cumartesi için' : 'Bu kutu hafta içi için');
-      if (!bestOpt(d, grp.cand)) return say(dateLong(ymd) + ': ' + grp.label + ' için uygun değil');
-      const o = bestFit(res.cfg, d, grp.cand);
-      if (!o) {
+      let o = bestFit(res.cfg, d, grp.cand);
+      let outside = false;
+      if (!o && bestOpt(d, grp.cand)) {
         const others = d.plans.filter((p) => p.cand !== grp.cand);
         return say(dateLong(ymd) + ': ' + others.map((p) => p.label).join(', ') + ' seçili; ' + (others.every((p) => canShareDay(res.cfg, p.cand, grp.cand)) ? 'saatler/yol yetişmiyor' : 'aynı gün ' + grp.label + ' olmaz') + '. Önce onu çıkar.');
       }
+      if (!o) {
+        o = manualOpt(res.cfg, d, grp.cand);
+        outside = !!o;
+      }
+      if (!o) return say(dateLong(ymd) + ': ' + grp.label + ' için uygun değil');
       const inMonth = res.days.filter((x) => x.inMonth);
       const picked = inMonth.filter((x) => planOf(x, grp.cand) && typeOk(x, grp.type) && x.ymd !== ymd);
       if (replaceYmd && replaceYmd !== ymd) setPicks(replaceYmd, picksOf(st.draft[replaceYmd]).filter((p) => p.cand !== grp.cand));
@@ -1972,6 +2017,7 @@
       st.draftDirty = true;
       st.activeGroup = null;
       render();
+      if (outside) $('selStatus').textContent = dateLong(ymd) + ' eklendi · müsait günler dışında';
     }
     function renderLegend(cfg) {
       const P = cfg.people || {};
@@ -2007,8 +2053,11 @@
         const rows = ev.fixed.map((f) => line(f, f.s, f.e)).concat(ev.plans.map((p) => line(p, p.s, p.e)));
         body = '<p class="done-line">Gerçekleşti</p>' + (rows.join('') || '<p class="muted small">Kayıt yok.</p>');
       } else if (ev.vac) body = '<p class="muted small">Tatil günü.</p>';
-      else if (ev.fixed.length) body = ev.fixed.map((f) => line(f, f.s, f.e)).join('') + '<p class="muted small">' + (ev.schoolClosed ? 'Okul kapalı · sabit iş.' : 'Sabit gün.') + '</p>';
-      else {
+      else if (ev.fixed.length) {
+        const times = ev.plans.map((p) => '<div class="tedit">' + icHtml(p) + timeInputs(ev.ymd, p) + '</div>').join('');
+        const clear = ev.plans.length ? '<div class="row" style="margin-top:8px;"><button type="button" data-unpick="' + ev.ymd + '">Kaldır</button></div>' : '';
+        body = ev.fixed.map((f) => line(f, f.s, f.e)).join('') + '<p class="muted small">' + (ev.schoolClosed ? 'Okul kapalı · sabit iş.' : 'Sabit gün.') + '</p>' + manualButtons(cfg, ev) + times + clear;
+      } else {
         const schNote = ev.schoolClosed ? '<p class="muted small">Okul kapalı · iş seçilebilir.</p>' : '';
         const opts = ev.opts.length ? '<div class="opts">' + ev.opts.map((o) => {
           const on = ev.plans.some((p) => p.cand === o.cand && p.v === o.v);
@@ -2017,7 +2066,7 @@
         }).join('') + '</div>' : '<p class="muted small">Uygun klinik yok.</p>';
         const times = ev.plans.map((p) => '<div class="tedit">' + icHtml(p) + timeInputs(ev.ymd, p) + '</div>').join('');
         const clear = ev.plans.length ? '<div class="row" style="margin-top:8px;"><button type="button" data-unpick="' + ev.ymd + '">Kaldır</button></div>' : '';
-        body = schNote + opts + times + clear + runSheet(cfg, ev);
+        body = schNote + opts + manualButtons(cfg, ev) + times + clear + runSheet(cfg, ev);
       }
       const why = ev.notes.filter((n) => n.k === 'bad').map((n) => '<p class="flag">' + esc(n.t) + '</p>').join('');
       const careLine = ev.homeHelp ? '<p class="care-line">' + careMark(ev.homeHelp, true) + ' evde bakar</p>' : '';
@@ -3832,6 +3881,21 @@
         const cur = picksOf(st.draft[ymd]);
         if (cur.some((p) => p.cand === opt.cand && p.v === opt.v)) setPicks(ymd, cur.filter((p) => p.cand !== opt.cand));
         else setPicks(ymd, [...cur.filter((p) => p.cand !== opt.cand && fitsWith(res.cfg, ymd, opt, p)), draftOf(opt)]);
+        st.draftDirty = true;
+        render();
+        return;
+      }
+      const man = e.target.closest('[data-manual]');
+      if (man) {
+        const [ymd, cand] = man.getAttribute('data-manual').split('|');
+        if (ymd < todayYmd(st.config)) return;
+        const res = compute();
+        const d = res && res.days.find((x) => x.ymd === ymd);
+        const opt = d && manualOpt(res.cfg, d, cand);
+        if (!opt) return;
+        const cur = picksOf(st.draft[ymd]);
+        if (cur.some((p) => p.cand === opt.cand)) setPicks(ymd, cur.filter((p) => p.cand !== opt.cand));
+        else setPicks(ymd, [...cur.filter((p) => p.cand !== opt.cand), draftOf(opt)]);
         st.draftDirty = true;
         render();
         return;
