@@ -30,6 +30,13 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 ## Güncel teknik kayıtlar
 
+### 2026-12-29 — THY PDF yılı roster döneminden, telefon parser
+
+- **Ne:** Lokal THY satırı yılı yazmaz. Yıl basım tarihinden değil dönem ayından gelir: önce o ayın uçuş damgası (`IST/04JAN2028`), sonra `01OCAK2028`, damga yoksa basım gününe en yakın dönem yılı. Aralık→Ocak kayması aynı kaldı. 2027’ye özel sabit yok. Aynı parser uygulama paketine girer; Edge `flights` gelse bile cihaz metin parse’ı ±3 günden uzak satırı ekleyebilir, bu yüzden telefon OTA’sı gerekir.
+- **Dosya:** `supabase/functions/_shared/roster-pdf/airlines/thy/lineScan.ts`, `mobile/scripts/test-thy-roster-year.ts`
+- **Doğrulama:** `npx tsx scripts/test-thy-roster-year.ts` OK: Ocak 2027, damgasız Ocak 2027, Ocak 2028, damgasız Ocak 2028, Aralık 2027 + 1 Ocak 2028. `npx tsx scripts/test-roster-pdf-parser.ts` 8/8 OK. Alperen metin parse 25/25 satır 2027; TK167 `2027-01-04`, TK735 `2027-01-14`, TK709 `2027-01-20`. `git diff --check` OK.
+- **Koruma:** Nisan 2026 THY fixture yılı 2026 kaldı. Pegasus/SunExpress/Freebird/Indigo fixture’ları değişmedi. `runtimeVersion` `1.3.0`.
+
 ### 2026-12-29 — Logbook: tescil tipi A21N, A20N, A320
 
 - **Ne:** Tip yine tescilden çıkar. TCR → A21N, TCN → A20N, TCD → A320. Tip kayıtta saklanmaz; mevcut satırlar yeniden açılınca yeni etiketi gösterir.
