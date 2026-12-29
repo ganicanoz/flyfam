@@ -34,8 +34,9 @@ Bu dosya, Cursor ve diğer kod ajanlarının mevcut çalışmaları bozmadan dev
 
 - **Ne:** Lokal THY satırı yılı yazmaz. Yıl basım tarihinden değil dönem ayından gelir: önce o ayın uçuş damgası (`IST/04JAN2028`), sonra `01OCAK2028`, damga yoksa basım gününe en yakın dönem yılı. Aralık→Ocak kayması aynı kaldı. 2027’ye özel sabit yok. Aynı parser uygulama paketine girer; Edge `flights` gelse bile cihaz metin parse’ı ±3 günden uzak satırı ekleyebilir, bu yüzden telefon OTA’sı gerekir.
 - **Dosya:** `supabase/functions/_shared/roster-pdf/airlines/thy/lineScan.ts`, `mobile/scripts/test-thy-roster-year.ts`
-- **Doğrulama:** `npx tsx scripts/test-thy-roster-year.ts` OK: Ocak 2027, damgasız Ocak 2027, Ocak 2028, damgasız Ocak 2028, Aralık 2027 + 1 Ocak 2028. `npx tsx scripts/test-roster-pdf-parser.ts` 8/8 OK. Alperen metin parse 25/25 satır 2027; TK167 `2027-01-04`, TK735 `2027-01-14`, TK709 `2027-01-20`. `git diff --check` OK.
-- **Koruma:** Nisan 2026 THY fixture yılı 2026 kaldı. Pegasus/SunExpress/Freebird/Indigo fixture’ları değişmedi. `runtimeVersion` `1.3.0`.
+- **Doğrulama:** `npx tsx scripts/test-thy-roster-year.ts` OK: Ocak 2027, damgasız Ocak 2027, Ocak 2028, damgasız Ocak 2028, Aralık 2027 + 1 Ocak 2028. `npx tsx scripts/test-roster-pdf-parser.ts` 8/8 OK. Alperen metin parse 25/25 satır 2027; TK167 `2027-01-04`, TK735 `2027-01-14`, TK709 `2027-01-20`. `git diff --check` OK. Pakette `thyRosterYear` var, `thyPrintedYear` yok. Manifest iOS update `01a2c353-8299-7b5b-a5d5-c0dec06bc905`.
+- **Yayın:** PR #208 squash `253927b917`. iOS production OTA, runtime `1.3.0`, kanal production, grup `e37877bb-0fd1-416e-a959-6ef1b8fe8c78`, update `01a2c353-8299-7b5b-a5d5-c0dec06bc905`. Android yok. App Review yok.
+- **Koruma:** Nisan 2026 THY fixture yılı 2026 kaldı. Pegasus/SunExpress/Freebird/Indigo fixture’ları değişmedi. `runtimeVersion` `1.3.0`. Cihaz güncellemeyi en fazla iki soğuk açılışta alır. Sonraki store build `253927b917` veya soyunu içermeli.
 
 ### 2026-12-29 — Logbook: tescil tipi A21N, A20N, A320
 
