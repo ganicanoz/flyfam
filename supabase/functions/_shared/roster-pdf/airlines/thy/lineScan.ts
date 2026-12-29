@@ -314,11 +314,134 @@ function extractThyLocalTimeSection(text: string): string | null {
   return end ? rest.slice(0, end.index) : rest;
 }
 
-function thyPrintedYear(text: string): number {
-  const m = /Printed\s+\d{1,2}[A-Z]{3}(20\d{2})/i.exec(text || '');
-  if (m?.[1]) return parseInt(m[1], 10);
-  const m2 = /(?:JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(20\d{2})/i.exec(text || '');
-  if (m2?.[1]) return parseInt(m2[1], 10);
+const THY_STAMP =
+  /[A-Z]{3}\/(\d{1,2})(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)(20\d{2})/gi;
+const THY_TR_LONG_PERIOD =
+  /(\d{1,2})(OCAK|SUBAT|ŞUBAT|MART|NISAN|NİSAN|MAYIS|HAZIRAN|HAZİRAN|TEMMUZ|AGUSTOS|AĞUSTOS|EYLUL|EYLÜL|EKIM|EKİM|KASIM|ARALIK)(20\d{2})/gi;
+const THY_TR_LONG_MONTH: Record<string, string> = {
+  OCAK: '01',
+  SUBAT: '02',
+  ŞUBAT: '02',
+  MART: '03',
+  NISAN: '04',
+  NİSAN: '04',
+  MAYIS: '05',
+  HAZIRAN: '06',
+  HAZİRAN: '06',
+  TEMMUZ: '07',
+  AGUSTOS: '08',
+  AĞUSTOS: '08',
+  EYLUL: '09',
+  EYLÜL: '09',
+  EKIM: '10',
+  EKİM: '10',
+  KASIM: '11',
+  ARALIK: '12',
+};
+
+function majorityYear(years: number[]): number | null {
+  if (years.length === 0) return null;
+  const counts = new Map<number, number>();
+  for (const y of years) counts.set(y, (counts.get(y) ?? 0) + 1);
+  let bestYear = years[0]!;
+  let bestCount = 0;
+  for (const [year, count] of counts) {
+    if (count > bestCount || (count === bestCount && year > bestYear)) {
+      bestYear = year;
+      bestCount = count;
+    }
+  }
+  return bestYear;
+}
+
+function thyPeriodStartMonth(text: string): number | null {
+  const period = /Period:\s*\d{1,2}(OCA|SUB|MAR|NIS|MAY|HAZ|TEM|AGU|EYL|EKI|KAS|ARA)\b/i.exec(text);
+  if (period?.[1]) {
+    const mm = MONTH_TR_THY[period[1].toUpperCase()];
+    if (mm) return parseInt(mm, 10);
+  }
+  const local = /\bMB:\s*\n?\s*\d{1,2}(OCA|SUB|MAR|NIS|MAY|HAZ|TEM|AGU|EYL|EKI|KAS|ARA)\b/i.exec(text);
+  if (local?.[1]) {
+    const mm = MONTH_TR_THY[local[1].toUpperCase()];
+    if (mm) return parseInt(mm, 10);
+  }
+  return null;
+}
+
+function stampYearsForMonth(text: string, month: number | null): number[] {
+  const out: number[] = [];
+  THY_STAMP.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = THY_STAMP.exec(text))) {
+    const mon = MONTH_THY[(m[2] || '').toUpperCase()];
+    const year = parseInt(m[3] ?? '', 10);
+    if (!mon || year < 2000 || year > 2100) continue;
+    if (month != null && parseInt(mon, 10) !== month) continue;
+    out.push(year);
+  }
+  return out;
+}
+
+function turkishPeriodYear(text: string, month: number | null): number | null {
+  const years: number[] = [];
+  THY_TR_LONG_PERIOD.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = THY_TR_LONG_PERIOD.exec(text))) {
+    const mon = THY_TR_LONG_MONTH[(m[2] || '').toUpperCase()];
+    const year = parseInt(m[3] ?? '', 10);
+    if (!mon || year < 2000 || year > 2100) continue;
+    if (month != null && parseInt(mon, 10) !== month) continue;
+    years.push(year);
+  }
+  return majorityYear(years);
+}
+
+/** Basım gününe en yakın dönem başlangıcı. 22 Ara 2027 + Ocak dönemi → 2028. */
+function yearNearestPrint(periodMonth: number, printedYear: number, printedMonth: number, printedDay: number): number {
+  const printUtc = Date.UTC(printedYear, printedMonth - 1, printedDay);
+  let bestYear = printedYear;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const year of [printedYear - 1, printedYear, printedYear + 1]) {
+    const dist = Math.abs(Date.UTC(year, periodMonth - 1, 1) - printUtc);
+    if (dist < bestDist) {
+      bestYear = year;
+      bestDist = dist;
+    }
+  }
+  return bestYear;
+}
+
+/**
+ * Lokal satırlar yılı yazmaz (`02OCA 00:30`). Yıl, basım tarihinden değil roster döneminden gelir.
+ * Önce dönem ayının uçuş damgası (`IST/04JAN2028`), sonra `01OCAK2028`.
+ * Damga yoksa basım gününe en yakın dönem yılı seçilir; 2028 ve sonrası aynı kuraldır.
+ */
+function thyRosterYear(text: string): number {
+  const src = text || '';
+  const periodMonth = thyPeriodStartMonth(src);
+
+  const periodStampYear = majorityYear(stampYearsForMonth(src, periodMonth));
+  if (periodStampYear) return periodStampYear;
+
+  const trYear = turkishPeriodYear(src, periodMonth);
+  if (trYear) return trYear;
+
+  const printed = /Printed\s+(\d{1,2})([A-Z]{3})(20\d{2})/i.exec(src);
+  if (printed?.[3] && periodMonth) {
+    const printedMonth = MONTH_THY[(printed[2] || '').toUpperCase()];
+    if (printedMonth) {
+      return yearNearestPrint(
+        periodMonth,
+        parseInt(printed[3], 10),
+        parseInt(printedMonth, 10),
+        parseInt(printed[1] ?? '1', 10),
+      );
+    }
+  }
+
+  const anyStampYear = majorityYear(stampYearsForMonth(src, null));
+  if (anyStampYear) return anyStampYear;
+  if (printed?.[3]) return parseInt(printed[3], 10);
   return new Date().getFullYear();
 }
 
@@ -395,7 +518,7 @@ export function parseLocalTimeProgramFromPdfText_THY(text: string): PdfFlightRow
   if (!section) return [];
 
   const lines = section.replace(/\r/g, '').split('\n').map((l) => l.trim());
-  const cursor: ThyDateCursor = { year: thyPrintedYear(text), lastMm: 0 };
+  const cursor: ThyDateCursor = { year: thyRosterYear(text), lastMm: 0 };
   const out: PdfFlightRow[] = [];
   const seen = new Set<string>();
 
